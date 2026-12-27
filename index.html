@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>eyephone</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>eyephone</title>
 <style>
 :root{--a:#ff6a3d;--bg:#f3f4f6;--fg:#16181d;--w:linear-gradient(160deg,#1d3557,#457b9d)}
 .dark{--bg:#1b1d22;--fg:#eceef2}
@@ -62,19 +62,6 @@ body,.win,.group>*{transition:background-color .3s,color .3s}
 /* one Eye style for every control */
 .win header{border-bottom:2px solid var(--a)}.win header b .g{margin-right:8px;color:var(--a)}
 input[type=checkbox]{appearance:none;width:46px;height:28px;border-radius:99px;padding:0;position:relative;background:#8885}input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}input[type=checkbox]:checked{background:var(--a)}input[type=checkbox]:checked::after{left:20px}
-.chat{container-type:size;overflow:hidden!important}.panes{display:flex;height:100%}.side{width:260px;flex:none;display:flex;flex-direction:column;gap:8px;padding:10px;border-right:1px solid #8884;min-height:0}.side>div{overflow:auto;flex:1}
-.row{display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:10px 6px}.row>.av{flex:none}.row>span:not(.av){flex:1;min-width:0}.row span *{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.row small{opacity:.6}.row.sel{background:#8883}.row.new b::after{content:" ●";color:#0a84ff}
-.pane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}.pane>.head{margin:0;padding:8px;border-bottom:1px solid #8884;flex-wrap:nowrap}.back{display:none;font-size:22px}.empty{margin:auto;opacity:.6}
-.pane .thread{flex:1;min-height:0;overflow:auto;margin:0;padding:12px;gap:2px}.thread div{margin-top:8px;border-radius:18px}.thread div.same{margin-top:0}.thread time{align-self:center;font-size:11px;opacity:.6;margin-top:12px}.pane .thread>small{align-self:flex-end}
-.pane .compose{margin:0;padding:8px;flex-wrap:nowrap}.compose input{border-radius:99px;min-width:0}.compose button{border-radius:50%;width:38px;height:38px;flex:none;background:#0a84ff;border:0;color:#fff;padding:0}
-@container (max-width:599px){.side{width:100%;border:0}.pane{display:none}.open .side{display:none}.open .pane{display:flex}.back{display:block}}
-/* iPhone and iPad */
-html{height:100dvh;-webkit-text-size-adjust:100%}button,input,select{touch-action:manipulation}.win main{overscroll-behavior:contain}
-#home,#dock{margin-left:env(safe-area-inset-left);margin-right:env(safe-area-inset-right)}.phone .win.max,.tab .win.max{border-radius:0;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-@media(pointer:coarse){input:not([type=checkbox]):not([type=range]),select{font-size:max(16px,1em)}button{min-height:44px}.compose button{width:44px;height:44px}}
-@media(max-height:500px){.phone #widget{display:none}.phone #home{top:calc(44px + env(safe-area-inset-top));grid-template-columns:repeat(6,1fr)}}
-@media(pointer:coarse){.phone .win.max,.tab .win.max{bottom:calc(90px + env(safe-area-inset-bottom))!important}}
-.kb #dock{display:none}.kb.phone .win.max,.kb.tab .win.max{bottom:var(--kb)!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <div id="bar"><span id="clock"></span><button id="nb">Alerts</button><button id="cb" title="Controls">▂▄▆ 🔋</button></div>
@@ -104,11 +91,11 @@ const APPS={
  settings:{name:'EyeSettings',cls:'set',icon:svg('settings'),mount(m){tag(check(m,'Dark theme','dark'),'moon');tag(opt(m,'Wallpaper','wall',Object.keys(walls)),'wall');const c=el('input',tag(el('label',m,'Accent color'),'drop'));c.type='color';c.value=P.accent;c.oninput=()=>{P.accent=c.value;apply()};tag(check(m,'Notifications','notes'),'bell')}}};
 function focusWin(w){w.style.zIndex=++z}
 function minimize(id){const a=open[id];if(!a||a.w.classList.contains('min'))return;APPS[id].pause?.(a.m);leave(a.w,()=>{if(a.w.classList.contains('out')||calm()){a.w.classList.add('min');a.w.classList.remove('out')}})}
-function launch(id){$('#panel').hidden=true;const A=APPS[id];let a=open[id];if(a){a.w.classList.remove('min','out');a.m.redraw?.();return focusWin(a.w)}
- const w=el('section',document.body);w.className='win'+(mode()!='desk'||innerWidth<1100?' max':'');w.style.cssText='left:'+(60+z%5*24)+'px;top:'+(60+z%5*20)+'px;width:min(900px,85vw);height:min(600px,72vh)';
+function launch(id){$('#panel').hidden=true;const A=APPS[id];let a=open[id];if(a){a.w.classList.remove('min','out');return focusWin(a.w)}
+ const w=el('section',document.body);w.className='win'+(innerWidth<1100?' max':'');w.style.cssText='left:'+(60+z%5*24)+'px;top:'+(60+z%5*20)+'px;width:min(900px,85vw);height:min(600px,72vh)';
  const h=el('header',w);tag(el('b',h,A.name),{drive:'drive',settings:'settings',messages:'msg',cloud:'cloud'}[id]||'eye');const m=el('main',w);
  const side=c=>morph(w,()=>{w.classList.add('max');w.classList.remove('left','right');w.classList.add(c)});
- if(mode()!='phone'){deco(btn(h,'',()=>side('left')),'left','Split left').className='wm';deco(btn(h,'',()=>side('right')),'right','Split right').className='wm'}
+ if(innerWidth>=700){deco(btn(h,'',()=>side('left')),'left','Split left').className='wm';deco(btn(h,'',()=>side('right')),'right','Split right').className='wm'}
  const big=()=>morph(w,()=>{w.classList.toggle('max');w.classList.remove('left','right')});
  deco(btn(h,'',()=>minimize(id)),'min','Minimize');deco(btn(h,'',big),'max','Maximize').className='wm';
  h.ondblclick=big;
@@ -129,7 +116,7 @@ function close(id){const a=open[id];if(!a)return;delete open[id];dock();leave(a.
 let tapX=innerWidth/2,tapY=innerHeight/2;addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=e.clientY},true);
 function morph(w,change){const a=w.getBoundingClientRect();change();const b=w.getBoundingClientRect();if(!calm())w.animate([{transformOrigin:'0 0',transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}
 function dockApp(d,id){const x=btn(d,'',()=>{const a=open[id];a&&!a.w.classList.contains('min')&&!a.w.classList.contains('out')?close(id):launch(id)});x.title=APPS[id].name;x.setAttribute('aria-label',APPS[id].name);if(open[id])x.className='on';icon(x,id,'ic')}
-function dock(){const d=$('#dock'),k=mode();document.body.classList.remove('desk','tab','phone');document.body.classList.add(k);d.textContent='';
+function dock(){const d=$('#dock'),k=mode();document.body.className=k;d.textContent='';
  if(k=='desk'){tag(btn(d,'eyephone',launcher),'eye');for(const id in APPS)dockApp(d,id);
   const t=el('div',d);t.id='tray';btn(t,'',()=>panel('n')).id='ta';deco(btn(t,'',()=>panel('c')),'status','Controls');el('span',t).id='tc'}
  else{tag(btn(d,'Search',launcher),'search');tag(btn(d,'Home',goHome),'home');tag(btn(d,'Apps',switcher),'apps');for(const id in open)dockApp(d,id)}
@@ -152,24 +139,14 @@ function gate(){const g=el('div',document.body);g.id='gate';const c=el('form',g)
 function sure(p,label,f){const b=btn(p,label,()=>{if(b.armed)return f();b.armed=1;b.textContent='Tap again to '+label.toLowerCase()});return b}
 const msgs=()=>J('eyeMsgs',[]),blocks=()=>J('eyeBlocks',{}),blocked=(a,b)=>(blocks()[a]||[]).includes(b);
 function avatar(p,n){const a=users()[n]?.photo,e=el(a?'img':'span',p,a?'':n[0].toUpperCase());e.className='av';if(a){e.src=a;e.alt=n}return e}
-function messages(m){let peer=null,draft='',q='';m.className='full chat';
- const between=(all,n)=>all.filter(x=>(x.from==ME&&x.to==n)||(x.from==n&&x.to==ME)),time=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),day=t=>new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
- const draw=()=>{const was=document.activeElement,focus=m.contains(was)&&(was.closest('.compose')?'.compose input':was.closest('.side')?'.side input':null);
- if(peer&&!m.closest('.min')){const all=msgs();let ch=0;all.forEach(x=>{if(x.from==peer&&x.to==ME&&!x.read){x.read=1;ch=1}});if(ch)W('eyeMsgs',all)}
- m.textContent='';const box=el('div',m);box.className='panes'+(peer?' open':'');const side=el('div',box);side.className='side';const s=field(side,'Search or enter a username');s.type='search';s.value=q;const list=el('div',side);
- const fill=()=>{list.textContent='';const all=msgs(),last=n=>between(all,n).at(-1);
-  const names=Object.keys(users()).filter(n=>n!==ME&&(q?n.includes(q.toLowerCase()):last(n))).sort((a,b)=>(last(b)?.t||0)-(last(a)?.t||0));
-  names.forEach(n=>{const l=last(n),un=between(all,n).filter(x=>x.to==ME&&!x.read).length,b=btn(list,'',()=>{peer=n;draft='';draw()});b.className='row'+(n==peer?' sel':'')+(un?' new':'');avatar(b,n);const t=el('span',b);el('b',t,n);el('small',t,l?(P.previews?l.text:'Message'):'Tap to start chatting');el('small',b,l?(day(l.t)==day(Date.now())?time(l.t):day(l.t)):'')});
-  if(!names.length)el('p',list,q?'No user found':'No conversations yet. Search for a username.')};
- s.oninput=()=>{q=s.value.trim();fill()};s.onkeydown=e=>{const n=q.toLowerCase();if(e.key=='Enter'&&n!==ME&&Object.hasOwn(users(),n)){peer=n;q='';draw();m.querySelector('.compose input').focus()}};fill();
- const pane=el('div',box);pane.className='pane';if(!peer){el('p',pane,'Select a conversation').className='empty';if(focus)m.querySelector(focus)?.focus();return}
- const h=el('div',pane);h.className='head';btn(h,'‹',()=>{peer=null;draw()}).className='back';avatar(h,peer);el('b',h,peer);
- btn(h,'Report',()=>{W('eyeReports',[...J('eyeReports',[]),{by:ME,about:peer,t:Date.now()}]);notify('Report saved on this device only. No moderator receives it yet.')});
- btn(h,blocked(ME,peer)?'Unblock':'Block',()=>{const k=blocks(),l=k[ME]||[];k[ME]=l.includes(peer)?l.filter(x=>x!=peer):[...l,peer];W('eyeBlocks',k);draw()});
- const th=el('div',pane);th.className='thread';let prev;between(msgs(),peer).forEach((x,i,a)=>{if(!prev||x.t-prev.t>36e5)el('time',th,day(x.t)+' '+time(x.t));const b=el('div',th,x.text);b.className=(x.from==ME?'me':'them')+(prev?.from==x.from&&x.t-prev.t<=36e5?' same':'');b.title=time(x.t);if(x.from==ME&&i==a.length-1)el('small',th,x.read?'Read':'Delivered');prev=x});
- const f=el('form',pane);f.className='compose';const i=field(f,'Message');i.value=draft;i.maxLength=1000;i.enterKeyHint='send';i.oninput=()=>draft=i.value;el('button',f,'↑').setAttribute('aria-label','Send');
- f.onsubmit=e=>{e.preventDefault();if(!draft.trim())return;if(blocked(ME,peer)||blocked(peer,ME))return notify('Message not sent: blocked');W('eyeMsgs',[...msgs(),{from:ME,to:peer,text:draft.trim(),t:Date.now()}]);draft='';draw();m.querySelector('.compose input').focus()};
- th.scrollTop=th.scrollHeight;if(focus)m.querySelector(focus)?.focus()};
+function messages(m){let peer=null,draft='';const draw=()=>{const typing=document.activeElement?.closest('.compose');m.textContent='';
+ if(!peer){const q=field(m,'Search usernames'),list=el('div',m);list.className='group';const fill=()=>{list.textContent='';const all=msgs(),names=Object.keys(users()).filter(n=>n!==ME&&n.includes(q.value.toLowerCase())&&(q.value||all.some(x=>[x.from,x.to].includes(n)&&[x.from,x.to].includes(ME))));
+   names.forEach(n=>{const t=all.filter(x=>(x.from==n&&x.to==ME)||(x.from==ME&&x.to==n)),last=t.at(-1),un=t.filter(x=>x.to==ME&&!x.read).length;const row=btn(list,n+(un?` (${un} new)`:'')+(last&&P.previews?' — '+last.text.slice(0,30):''),()=>{peer=n;draw()});row.prepend(Object.assign(avatar(row,n),{}))});if(!names.length)el('p',list,q.value?'No user found':'No conversations yet. Search for a username.')};q.oninput=fill;q.onkeydown=e=>{const n=q.value.trim().toLowerCase();if(e.key=='Enter'&&n!==ME&&Object.hasOwn(users(),n)){peer=n;draw()}};fill();return}
+ const all=msgs();let ch=0;all.forEach(x=>{if(x.from==peer&&x.to==ME&&!x.read){x.read=1;ch=1}});if(ch)W('eyeMsgs',all);
+ const h=el('div',m);h.className='head';btn(h,'‹ Back',()=>{peer=null;draft='';draw()});avatar(h,peer);el('b',h,peer);btn(h,'Report',()=>{W('eyeReports',[...J('eyeReports',[]),{by:ME,about:peer,t:Date.now()}]);notify('Report saved on this device only. No moderator receives it yet.')});btn(h,blocked(ME,peer)?'Unblock':'Block',()=>{const k=blocks(),l=k[ME]||[];k[ME]=l.includes(peer)?l.filter(x=>x!=peer):[...l,peer];W('eyeBlocks',k);draw()});
+ const th=el('div',m);th.className='thread';all.filter(x=>(x.from==ME&&x.to==peer)||(x.from==peer&&x.to==ME)).forEach(x=>{const b=el('div',th,x.text);b.className=x.from==ME?'me':'them';el('small',b,new Date(x.t).toLocaleString([],{hour:'numeric',minute:'2-digit',month:'short',day:'numeric'})+(x.from==ME?(x.read?' · Read':' · Delivered'):''))});
+ const f=el('form',m);f.className='compose';const i=field(f,'Message');i.value=draft;i.maxLength=1000;i.oninput=()=>draft=i.value;el('button',f,'Send');
+ f.onsubmit=e=>{e.preventDefault();if(!draft.trim())return;if(blocked(ME,peer)||blocked(peer,ME))return notify('Message not sent: blocked');W('eyeMsgs',[...msgs(),{from:ME,to:peer,text:draft.trim(),t:Date.now()}]);draft='';draw();m.querySelector('.compose input').focus()};if(typing)i.focus();th.scrollIntoView(false)};
  m.redraw=draw;draw()}
 addEventListener('storage',e=>{if(e.key!='eyeMsgs')return;const x=msgs().at(-1);if(x&&x.to==ME&&!x.read&&!blocked(ME,x.from)){notify('New message from '+x.from,'msg');if(P.ding)beep()}open.messages?.m.redraw()});
 function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();g.gain.value=.06;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}}
@@ -209,7 +186,6 @@ setInterval(()=>{const n=parseInt(P.lock);if(document.activeElement?.tagName=='I
 
 for(const id in APPS){const b=btn($('#home'),'',()=>launch(id));b.className='app';icon(b,id,'');el('span',b,APPS[id].name)}
 addEventListener('resize',dock);
-visualViewport?.addEventListener('resize',()=>{const k=innerHeight-visualViewport.height-visualViewport.offsetTop;document.documentElement.style.setProperty('--kb',k+'px');document.body.classList.toggle('kb',k>120)});
 addEventListener('contextmenu',e=>{if(e.target!==document.body&&e.target!==document.documentElement&&e.target.id!='home')return;e.preventDefault();const m=menu(e.clientX,e.clientY);item(m,'Change wallpaper',()=>launch('settings'),'wall');item(m,'Switch dark theme',()=>{P.dark=!P.dark;apply()},'moon');item(m,'Show open apps',switcher,'apps');item(m,'Close all windows',()=>Object.keys(open).forEach(close),'close')});
 addEventListener('pointerdown',e=>{if(!e.target.closest('#menu,#dock'))closeMenu()});
 function panel(kind){const p=$('#panel');if(!p.hidden&&p.dataset.k==kind)return shut();p.hidden=false;p.classList.remove('out');p.dataset.k=kind;p.textContent='';

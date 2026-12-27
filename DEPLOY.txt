@@ -1,0 +1,20 @@
+FULL EYEPHONE + EYEDRIVE MULTIPLAYER BUILD
+
+Upload the CONTENTS of this folder to the root of your Netlify site, preserving folders:
+- index.html
+- config.js
+- cloud.js
+- drive/index.html
+- drive/models/*.glb
+
+This keeps the full Eyephone interface and apps. EyeDrive is loaded inside it from drive/index.html.
+
+Firebase:
+1. The supplied config.js and cloud.js are included.
+2. Add firestore-rules-snippet.txt inside your existing Firestore rules document match block, then publish.
+3. Do not replace your existing rules with only the snippet.
+
+Testing:
+Sign in to Eyephone with two different accounts in two browsers/devices.
+Open EyeDrive in both. Create a room on one, join with its code on the other.
+This is a first multiplayer implementation; verify real connections before inviting friends.
