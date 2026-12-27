@@ -104,7 +104,7 @@ async function connectRoom(code,create){
   if(create){if((await doc.get()).exists){msg='Code already taken. Try creating again.';show('Home');return}await doc.set({host:uid,status:'open',city:S.city,createdAt:Date.now()})}
   else if(!(await doc.get()).exists){msg='Room not found. Check the code.';show('Home');return}
   if(roomUnsub)roomUnsub();roomCode=code;roomRef=doc;const player=doc.collection('players').doc(uid);
-  room={presence:data=>player.set({...data,uid,name:S.name,updatedAt:fb.firestore.FieldValue.serverTimestamp()},{merge:true})};
+  room={presence:data=>player.set({...data,uid,name:S.name,updatedAt:Date.now()},{merge:true})};
   await room.presence({name:S.name,color:S.color,paint:S.paint[S.car]||'',car:S.car,mode:'Garage',city:S.city,x:null,y:null,a:0,p:0,go:0});
   roomUnsub=doc.collection('players').onSnapshot(q=>{peers=q.docs.filter(d=>d.id!==uid).map(d=>({peer:d.id,presence:d.data()}));online()},e=>{console.error(e);msg='Multiplayer connection lost. Check Firestore rules.'});
   msg='Connected! Share room code '+code+' with your friends.';show('Home');
