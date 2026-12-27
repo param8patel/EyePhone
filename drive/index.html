@@ -91,28 +91,7 @@ try{Object.assign(S,JSON.parse(localStorage.tng||'{}'))}catch(e){}
 if(S.color=='#44e0ff')S.color='#f5b817';
 if(!S.paint)S.paint=[];if(!S.v5){S.v5=1;S.paint.unshift(null);S.car=0}S.car=(S.car||0)%5||1;if(!CITIES_OK.includes(S.city))S.city='tokyo';if(S.rt!=2){S.rt=2;S.bests={};S.ghosts={}}S.bests=S.bests||{};S.ghosts=S.ghosts||{};S.color=S.paint[S.car]||'#c9ccd4';
 if(S.map!=2){S.map=2;S.best=0;S.ghost=[]}
-let room=null,peers=[],seen={},mode='Home',msg='',roomCode='',roomRef=null,roomUnsub=null,lastNet=0,netTimer=0;
-function fbParent(){try{return window.parent!==window&&window.parent.firebase&&window.parent.firebase.auth().currentUser?window.parent.firebase:null}catch(e){return null}}
-function fbUser(){try{return window.parent.firebase.auth().currentUser}catch(e){return null}}
-function normCode(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)}
-function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=a[Math.random()*a.length|0];return c}
-async function connectRoom(code,create){
- const fb=fbParent(),u=fbUser();if(!fb||!u){msg='Sign in to Eyephone first, then reopen EyeDrive.';show('Home');return}
- code=normCode(code);if(code.length!==6){msg='Room codes have 6 characters.';show('Home');return}
- const fs=fb.firestore(),doc=fs.collection('eyeDriveRooms').doc(code),uid=u.uid;
- try{
-  if(create){if((await doc.get()).exists){msg='Code already taken. Try creating again.';show('Home');return}await doc.set(window.parent.JSON.parse(JSON.stringify({host:uid,status:'open',city:S.city,createdAt:Date.now()})))}
-  else if(!(await doc.get()).exists){msg='Room not found. Check the code.';show('Home');return}
-  if(roomUnsub)roomUnsub();roomCode=code;roomRef=doc;const player=doc.collection('players').doc(uid);
-  room={presence:data=>player.set(window.parent.JSON.parse(JSON.stringify({...data,uid,name:S.name,updatedAt:Date.now()})),window.parent.JSON.parse('{"merge":true}'))};
-  await room.presence({name:S.name,color:S.color,paint:S.paint[S.car]||'',car:S.car,mode:'Garage',city:S.city,x:null,y:null,a:0,p:0,go:0});
-  roomUnsub=doc.collection('players').onSnapshot(q=>{peers=q.docs.filter(d=>d.id!==uid).map(d=>({peer:d.id,presence:d.data()}));for(const p of peers){const g=p.presence?.go;if(g&&seen[p.peer]!==g){seen[p.peer]=g;if(mode==='Home'){goId=g;show('Race')}}}online()},e=>{console.error(e);msg='Multiplayer connection lost. Check Firestore rules.'});
-  msg='Connected! Share room code '+code+' with your friends.';show('Home');
- }catch(e){console.error(e);msg='Could not connect. Check Firebase sign-in and Firestore rules.';show('Home')}
-}
-async function leaveRoom(){const u=fbUser();if(roomUnsub){roomUnsub();roomUnsub=null}if(roomRef&&u){try{await roomRef.collection('players').doc(u.uid).delete()}catch(e){}}room=null;roomRef=null;roomCode='';peers=[];show('Home')}
-addEventListener('pagehide',()=>{try{const u=fbUser();if(roomRef&&u)roomRef.collection('players').doc(u.uid).delete()}catch(e){}});
-
+let room=null,peers=[],mode='Home',msg='';
 function save(){try{localStorage.tng=JSON.stringify(S)}catch(e){}}
 function el(tag,text,parent=$('view')){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 const PHONE=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;
@@ -123,7 +102,7 @@ addEventListener('resize',fit);
 function btn(t,f,p){const b=el('button',t,p);b.onclick=f;return b}
 function row(){const d=el('div','');d.className='row';return d}
 function pay(n){if(S.coins<n){msg='Not enough coins.';return false}S.coins-=n;return true}
-function share(extra){if(!room)return;const send=()=>{lastNet=Date.now();room.presence({name:S.name,color:S.color,paint:S.paint[S.car]||'',car:S.car,mode,city:S.city,...extra,...(S.multi===false&&{mode:'Off'})}).catch(e=>console.warn(e))};const delay=140-(Date.now()-lastNet);if(delay>0){clearTimeout(netTimer);netTimer=setTimeout(send,delay)}else send()}
+function share(extra){if(room)room.presence({name:S.name,color:S.color,paint:S.paint[S.car]||'',car:S.car,mode,...extra,...(S.multi===false&&{mode:'Off'})}).catch(()=>{})}
 
 const keys={};
 const map={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',' ':'h'};
@@ -591,7 +570,7 @@ let last=0,acc=0;
 function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>16.67){acc-=16.67;if(car)step()}sound();if(car)draw();else if(mode=='Home'&&cars?.hero)showroom(t);requestAnimationFrame(loop)}
 
 function view(){$('view').textContent=''}
-function online(){const d=$('who');if(!d)return;d.textContent='';if(!room){el('small','Not connected to a room.',d);return}el('b','Room '+roomCode+' · '+(peers.length+1)+' driver(s)',d);peers.forEach(p=>{const q=p.presence||{},x=el('div',String(q.name||'Driver').slice(0,12)+' · '+String(q.mode||'Garage'),d);x.style.borderLeft='5px solid '+(q.color||'#fff');x.style.paddingLeft='8px';x.style.marginTop='4px'})}
+function online(){const d=$('who');if(!d)return;d.textContent='';if(!room||peers.length<2)return;peers.forEach(p=>{const s=el('div',`${String(p.presence.name||'Driver').slice(0,12)}${p.sameTab?' (you)':''}: ${String(p.presence.mode||'Home').slice(0,12)}`,d);s.style.borderLeft='8px solid';s.style.borderColor=String(p.presence.color||'');s.style.paddingLeft='8px'})}
 const scenes={
 Home(){
  if(init()){garage();const stage=el('div','');stage.className='stage';stage.append(ren.domElement);const t=el('div','',stage);t.id='title';el('b',STYLES[S.car].n,t);el('small',STYLES[S.car].d,t);
@@ -604,14 +583,8 @@ Home(){
  const c=el('input','',q);c.type='color';c.value=S.paint[S.car]||'#888888';c.ariaLabel='Custom paint';c.oninput=()=>paint(c.value);
  const n=el('input','',q);n.value=S.name;n.maxLength=12;n.ariaLabel='Driver name';n.oninput=()=>{S.name=n.value;save();share()};
  el('h3','Pick a city');const cl=el('div','');cl.className='grid';for(const[k,c]of Object.entries(CITIES)){const b=btn(c.n,()=>{S.city=k;save();show('Home')},cl);el('small',c.d,b);if(k==S.city)b.className='on'}
-  const big=el('div','');big.style.marginTop='10px';big.style.gridTemplateColumns='1fr';big.className='big';btn('Race',()=>{if(room){goId=Date.now();room.presence({mode:'Race',city:S.city,go:goId}).catch(e=>console.error(e))}show('Race')},big);
- const g=row();for(const[k,n]of[['ai','AI racers'],['multi','Multiplayer']])btn(`${n}: ${S[k]===false?'off':'on'}`,()=>{S[k]=S[k]===false;save();share();show('Home')},g);btn(S.low?'Graphics: low':'Graphics: high',()=>{S.low=!S.low;save();location.reload()},g);
-  const mp=el('section','');mp.style.cssText='margin:16px 0;padding:14px;border:1px solid #ffffff35;border-radius:14px;background:#ffffff08';
-  el('h3','PLAY WITH FRIENDS',mp);
-  if(roomCode){el('b','ROOM CODE  '+roomCode,mp);el('small','Send this code to friends so they can join.',mp);const mr=row();btn('Copy code',()=>{navigator.clipboard?.writeText(roomCode).then(()=>{msg='Room code copied!'})},mr);btn('Leave room',leaveRoom,mr)}
-  else{el('small','Create a private room or join a friend with their 6-character code.',mp);const mr=row(),ci=el('input','',mr);ci.placeholder='ROOM CODE';ci.maxLength=6;ci.autocomplete='off';ci.style.textTransform='uppercase';btn('Create room',()=>connectRoom(genCode(),true),mr);btn('Join room',()=>connectRoom(ci.value,false),mr)}
-  if(msg)el('small',msg,mp);
-el('small',PHONE?'Play upright or sideways. Slide your left thumb to steer; pedals are on the right. Races are 3 laps.':'W A S D or arrows, Space handbrake, P pause, M mute. Gamepad works too. Races are 3 laps.',g);
+  const big=el('div','');big.style.marginTop='10px';big.style.gridTemplateColumns='1fr';big.className='big';btn('Race',()=>show('Race'),big);
+ const g=row();for(const[k,n]of[['ai','AI racers'],['multi','Multiplayer']])btn(`${n}: ${S[k]===false?'off':'on'}`,()=>{S[k]=S[k]===false;save();share();show('Home')},g);btn(S.low?'Graphics: low':'Graphics: high',()=>{S.low=!S.low;save();location.reload()},g);el('small',PHONE?'Play upright or sideways. Slide your left thumb to steer; pedals are on the right. Races are 3 laps.':'W A S D or arrows, Space handbrake, P pause, M mute. Gamepad works too. Races are 3 laps.',g);
   if(S.car!=2){const sr=row(),inp=el('input','',sr);inp.type='file';inp.accept='audio/*,.ogg,.opus';el('small','Engine recording for the '+STYLES[S.car].n+' (optional)',sr);
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{audio();const data=await f.arrayBuffer();await ac.decodeAudioData(data.slice(0));await store('readwrite',s=>s.put(data,S.car));clip?.src.stop();clip=null;inp.nextSibling.textContent='Saved. Start a race to hear it.'}catch(e){inp.nextSibling.textContent='This phone could not read that file. Try an MP3.'}}}
   el('div','').id='who';online();
@@ -629,7 +602,7 @@ function show(m){document.body.classList.remove('racing');setTimeout(fit);
 }
 btn('← Garage',()=>{msg='';show('Home')},$('nav'));
 show('Home');requestAnimationFrame(t=>{last=t;loop(t)});
-// Multiplayer rooms connect through the signed-in Eyephone Firebase session.
+window.claude?.use('room').then(r=>{if(!r)return;room=r;r.onPeers(c=>{peers=c.peers.filter(p=>p.kind=='viewer');online()},()=>{room=null;peers=[];online()});share()});
 </script>
 
 </body></html>
