@@ -91,7 +91,7 @@ try{Object.assign(S,JSON.parse(localStorage.tng||'{}'))}catch(e){}
 if(S.color=='#44e0ff')S.color='#f5b817';
 if(!S.paint)S.paint=[];if(!S.v5){S.v5=1;S.paint.unshift(null);S.car=0}S.car=(S.car||0)%5||1;if(!CITIES_OK.includes(S.city))S.city='tokyo';if(S.rt!=2){S.rt=2;S.bests={};S.ghosts={}}S.bests=S.bests||{};S.ghosts=S.ghosts||{};S.color=S.paint[S.car]||'#c9ccd4';
 if(S.map!=2){S.map=2;S.best=0;S.ghost=[]}
-let room=null,peers=[],mode='Home',msg='',roomCode='',roomRef=null,roomUnsub=null,lastNet=0,netTimer=0;
+let room=null,peers=[],seen={},mode='Home',msg='',roomCode='',roomRef=null,roomUnsub=null,lastNet=0,netTimer=0;
 function fbParent(){try{return window.parent!==window&&window.parent.firebase&&window.parent.firebase.auth().currentUser?window.parent.firebase:null}catch(e){return null}}
 function fbUser(){try{return window.parent.firebase.auth().currentUser}catch(e){return null}}
 function normCode(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)}
