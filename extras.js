@@ -36,13 +36,16 @@ const base=apply;apply=()=>{for(let i=1;i<=3;i++)delete walls['My photo '+i];cus
  if(!walls[P.wall])P.wall='Horizon';base();layout()};
 
 // EyeGPT: Google Gemini through Firebase AI Logic, so no secret key is in the code
-let model;
-async function getModel(){if(model)return model;
+let model,loading;
+const limit=(p,step)=>Promise.race([p,new Promise((ok,no)=>setTimeout(()=>no(Error('Stuck at: '+step)),20000))]);
+function getModel(){return loading||=load().catch(e=>{loading=null;throw e})}
+async function load(){if(model)return model;
  if(!window.EYE_APPCHECK)throw Error('setup');
  const at=f=>import(`https://www.gstatic.com/firebasejs/13.5.0/firebase-${f}.js`);
- const[A,C,AI]=await Promise.all([at('app'),at('app-check'),at('ai')]);
+ const[A,C,AI]=await limit(Promise.all([at('app'),at('app-check'),at('ai')]),'downloading Firebase');
  const app=A.initializeApp(window.EYE_FIREBASE,'eyegpt');
- C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(window.EYE_APPCHECK),isTokenAutoRefreshEnabled:true});
+ const check=window.eyeCheck||=C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(window.EYE_APPCHECK),isTokenAutoRefreshEnabled:true});
+ await limit(C.getToken(check),'the security check');
  return model=AI.getGenerativeModel(AI.getAI(app,{backend:new AI.GoogleAIBackend()}),{model:window.EYE_AI_MODEL||'gemini-3.8-flash',systemInstruction:'You are EyeGPT, the friendly assistant built into eyephone. Keep answers short, clear and suitable for all ages.'})}
 function rich(d,t){d.textContent='';t.split('```').forEach((part,i)=>{if(i%2)return el('pre',d,part.replace(/^\w*\n/,''));
  part.replace(/^#+ /gm,'').replace(/^\s*\* /gm,'• ').split('**').forEach((s,j)=>el(j%2?'b':'span',d,s))})}
@@ -63,7 +66,7 @@ function eyegpt(m){m.className='full chat gp';const key='eyeGPT_'+ME;let chat=J(
  f.onsubmit=async e=>{e.preventDefault();const q=i.value.trim();if(!q||busy)return;busy=true;i.value='';th.querySelector('section')?.remove();bubble(q,true);
   const wait=bubble('');wait.classList.add('dots');for(let n=0;n<3;n++)el('s',wait);
   try{const M=await getModel(),past=[...chat.slice(-20),{role:'user',text:q}];
-   const r=await M.generateContent({contents:past.map(x=>({role:x.role,parts:[{text:x.text}]}))});
+   const r=await limit(M.generateContent({contents:past.map(x=>({role:x.role,parts:[{text:x.text}]}))}),'waiting for Gemini');
    const a=r.response.text();chat.push({role:'user',text:q},{role:'model',text:a});chat=chat.slice(-30);W(key,chat);rich(wait,a)}
   catch(err){console.error(err);wait.textContent=explain(err);el('small',wait,String(err.message||err).slice(0,220))}
   wait.classList.remove('dots');busy=false;th.scrollTop=th.scrollHeight};
