@@ -24,7 +24,7 @@ button,select,input{font:inherit;color:inherit;background:var(--bg);border:1px s
 #home{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;gap:20px 8px;top:calc(170px + env(safe-area-inset-top));left:14px;right:14px}
 .app i,.ic{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:22px 22px 22px 6px;background:#4b5578}
 .app span{display:block;font-size:12px}.app svg,.ic svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
-.drive{background:#e8684a!important}.soc{background:#2e9e4f!important}.set{background:#6b5ca5!important}
+.drive{background:#e8684a!important}.soc{background:linear-gradient(135deg,#1b2a78,#070b1c 60%,#0f6b3a)!important}.set{background:#6b5ca5!important}
 #dock{align-items:center;background:#ffffff1c;border:1px solid #fff2;border-radius:24px;backdrop-filter:blur(20px)}
 #dock button{background:none;border:0;color:#fff;font-weight:600}
 .phone #dock,.tab #dock{left:14px;right:14px;transform:none;justify-content:space-around;bottom:calc(12px + env(safe-area-inset-bottom))}
@@ -216,7 +216,7 @@ function settings(m){const page=name=>{m.textContent='';if(!name){const who=el('
   if(name=='Storage'){const p=el('p',g,'Counting…');mine().then(a=>p.textContent=`${a.filter(f=>!f.dir).length} files, ${size(a.reduce((n,f)=>n+f.size,0))}`)}
   if(name=='About')el('p',g,'eyephone 0.2. Accounts, messages and files are stored in this browser and do not sync between devices.')};page()}
 Object.assign(APPS.drive,{name:'EyeDrive'});APPS.settings.mount=settings;
-APPS.soccer={name:'EyeSoccer',cls:'soc',icon:svg('soccer'),mount(m){m.className='full';const f=el('iframe',m);f.allow='fullscreen';f.src='soccer.html';f.onload=()=>f.contentWindow.focus()}};
+APPS.soccer={name:'EyeSoccer',cls:'soc',icon:'<svg class="g" viewBox="0 0 24 24"><g style="fill:none;stroke:#d7ff3f;stroke-width:1.6;stroke-linecap:round"><path d="M2 9h5M1.5 13h4M3 17h5"/></g><circle cx="14.5" cy="12" r="7.5" style="fill:#fff;stroke:none"/><path d="M14.5 8.8l3 2.2-1.1 3.5h-3.8l-1.1-3.5z" style="fill:#0b1024;stroke:none"/><path d="M14.5 8.8V4.8M17.5 11l3.8-1.3M16.4 14.5l2.3 3.2M12.6 14.5l-2.3 3.2M11.5 11L7.7 9.7" style="fill:none;stroke:#0b1024;stroke-width:1"/></svg>',mount(m){m.className='full';const f=el('iframe',m);f.allow='fullscreen';f.src='soccer.html';f.onload=()=>f.contentWindow.focus()}};
 APPS.messages={name:'EyeMessage',icon:svg('msg'),cls:'msg',mount:messages};APPS.cloud={name:'EyeCloud',icon:svg('cloud'),cls:'cl',mount:cloud};
 let idle=Date.now();addEventListener('pointerdown',()=>idle=Date.now(),true);addEventListener('keydown',()=>idle=Date.now(),true);
 setInterval(()=>{const n=parseInt(P.lock);if(document.activeElement?.tagName=='IFRAME')idle=Date.now();if(n&&Date.now()-idle>n*6e4)signOut()},10000);
