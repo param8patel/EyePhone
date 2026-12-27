@@ -44,20 +44,39 @@ async function getModel(){if(model)return model;
  const app=A.initializeApp(window.EYE_FIREBASE,'eyegpt');
  C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(window.EYE_APPCHECK),isTokenAutoRefreshEnabled:true});
  return model=AI.getGenerativeModel(AI.getAI(app,{backend:new AI.GoogleAIBackend()}),{model:window.EYE_AI_MODEL||'gemini-3.8-flash',systemInstruction:'You are EyeGPT, the friendly assistant built into eyephone. Keep answers short, clear and suitable for all ages.'})}
-function eyegpt(m){m.className='full chat';const key='eyeGPT_'+ME;let chat=J(key,[]),busy=false;
+function rich(d,t){d.textContent='';t.split('```').forEach((part,i)=>{if(i%2)return el('pre',d,part.replace(/^\w*\n/,''));
+ part.replace(/^#+ /gm,'').replace(/^\s*\* /gm,'• ').split('**').forEach((s,j)=>el(j%2?'b':'span',d,s))})}
+function explain(e){const s=String(e.code||'')+' '+String(e.message||'');
+ if(s.includes('setup'))return 'EyeGPT can’t find its key yet. Refresh the page and try again.';
+ if(/app-?check|recaptcha/i.test(s))return 'The security check failed. Check the App Check key in Firebase.';
+ if(/429|quota/i.test(s))return 'The free limit is used up for now. Try again later.';
+ return 'I couldn’t answer that.'}
+function eyegpt(m){m.className='full chat gp';const key='eyeGPT_'+ME;let chat=J(key,[]),busy=false;
  const box=el('div',m);box.className='panes open';const pane=el('div',box);pane.className='pane';
- const h=el('div',pane);h.className='head';el('b',h,'EyeGPT');btn(h,'New chat',()=>{if(busy)return;chat=[];W(key,chat);draw()});
- const th=el('div',pane);th.className='thread';const f=el('form',pane);f.className='compose';const i=field(f,'Ask EyeGPT');i.maxLength=2000;el('button',f,'↑').setAttribute('aria-label','Send');
- const bubble=(t,me)=>{const d=el('div',th,t);d.className=me?'me':'them';d.style.whiteSpace='pre-wrap';th.scrollTop=th.scrollHeight;return d};
- const draw=()=>{th.textContent='';bubble('Hi, I’m EyeGPT. I run on Google Gemini and can make mistakes.');chat.forEach(x=>bubble(x.text,x.role==='user'))};
- f.onsubmit=async e=>{e.preventDefault();const q=i.value.trim();if(!q||busy)return;busy=true;i.value='';bubble(q,true);const wait=bubble('Thinking…');
+ const h=el('div',pane);h.className='head';el('i',h,'✦').className='orb';el('b',h,'EyeGPT');btn(h,'New chat',()=>{if(busy)return;chat=[];W(key,chat);draw()});
+ const th=el('div',pane);th.className='thread';const f=el('form',pane);f.className='compose';const i=field(f,'Ask EyeGPT anything');i.maxLength=2000;i.autocomplete='off';el('button',f,'↑').setAttribute('aria-label','Send');
+ const bubble=(t,me)=>{const d=el('div',th);d.className=me?'me':'them';me?d.textContent=t:rich(d,t);th.scrollTop=th.scrollHeight;return d};
+ const draw=()=>{th.textContent='';chat.forEach(x=>bubble(x.text,x.role==='user'));if(chat.length)return;
+  const w=el('section',th);el('i',w,'✦').className='orb big';el('h2',w,'Hi '+ME+', what’s up?');
+  for(const q of['Give me a fun fact','Help me plan my day','Suggest a game to make','Explain something simply'])btn(w,q,()=>{i.value=q;f.requestSubmit()});
+  el('small',w,'Runs on Google Gemini. It can make mistakes.')};
+ f.onsubmit=async e=>{e.preventDefault();const q=i.value.trim();if(!q||busy)return;busy=true;i.value='';th.querySelector('section')?.remove();bubble(q,true);
+  const wait=bubble('');wait.classList.add('dots');for(let n=0;n<3;n++)el('s',wait);
   try{const M=await getModel(),past=[...chat.slice(-20),{role:'user',text:q}];
    const r=await M.generateContent({contents:past.map(x=>({role:x.role,parts:[{text:x.text}]}))});
-   const a=r.response.text();chat.push({role:'user',text:q},{role:'model',text:a});chat=chat.slice(-30);W(key,chat);wait.textContent=a}
-  catch(err){wait.textContent=err.message==='setup'?'EyeGPT needs one-time setup. See EYEGPT-SETUP.txt.':'I couldn’t answer that. '+(err.message||'').slice(0,200);i.value=q}
-  busy=false;th.scrollTop=th.scrollHeight};
+   const a=r.response.text();chat.push({role:'user',text:q},{role:'model',text:a});chat=chat.slice(-30);W(key,chat);rich(wait,a)}
+  catch(err){console.error(err);wait.textContent=explain(err);el('small',wait,String(err.message||err).slice(0,220))}
+  wait.classList.remove('dots');busy=false;th.scrollTop=th.scrollHeight};
  draw()}
 APPS.eyegpt={name:'EyeGPT',cls:'gpt',icon:svg('eye'),mount:eyegpt};
-el('style',document.head,'.gpt{background:linear-gradient(135deg,#0f766e,#7c3aed)!important}');
+el('style',document.head,`.gpt{background:linear-gradient(135deg,#0f766e,#7c3aed)!important}
+.gp .pane{background:radial-gradient(circle at 15% 0,#7c3aed2e,#0000 45%),radial-gradient(circle at 90% 100%,#0d94882e,#0000 45%)}
+.orb{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#0d9488,#7c3aed);color:#fff;font-style:normal}.orb.big{width:72px;height:72px;font-size:34px;box-shadow:0 8px 30px #7c3aed77}
+.gp .thread section{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.gp .thread section button{width:min(320px,100%);border-radius:14px}
+.gp .thread .me{background:linear-gradient(135deg,#7c3aed,#2563eb)}.gp .thread>div{white-space:pre-wrap;line-height:1.45;padding:10px 15px}.gp .thread div div{all:unset}
+.gp pre{white-space:pre-wrap;background:#0003;padding:10px;border-radius:10px}.gp .compose button{background:linear-gradient(135deg,#0d9488,#7c3aed)}
+.dots s{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:currentColor;animation:dot 1s infinite}.dots s:nth-child(2){animation-delay:.15s}.dots s:nth-child(3){animation-delay:.3s}@keyframes dot{40%{translate:0 -6px;opacity:.4}}
+.app i,.ic{box-shadow:inset 0 1px 0 #fff5,0 8px 18px #0006;background-image:linear-gradient(160deg,#ffffff38,#0000 55%)}
+.app span{text-shadow:0 1px 4px #000a;font-weight:600;margin-top:2px}.win{border:1px solid #fff3;border-radius:18px}#widget{text-shadow:0 2px 14px #0008}`);
 apply();
 })();

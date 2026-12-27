@@ -174,7 +174,7 @@ function messages(m){let peer=null,draft='',q='';m.className='full chat';
  btn(h,blocked(ME,peer)?'Unblock':'Block',()=>{const k=blocks(),l=k[ME]||[];k[ME]=l.includes(peer)?l.filter(x=>x!=peer):[...l,peer];W('eyeBlocks',k);draw()});
  const th=el('div',pane);th.className='thread';let prev;between(msgs(),peer).forEach((x,i,a)=>{if(!prev||x.t-prev.t>36e5)el('time',th,day(x.t)+' '+time(x.t));const pic=String(x.img||'').startsWith('data:image/'),b=el('div',th,pic?'':x.text);if(pic){const im=el('img',b);im.src=x.img;im.alt='Photo';im.className='pic';im.onload=()=>th.scrollTop=th.scrollHeight;im.onclick=()=>lightbox(x.img)}b.className=(x.from==ME?'me':'them')+(prev?.from==x.from&&x.t-prev.t<=36e5?' same':'');b.title=time(x.t);if(x.from==ME&&i==a.length-1)el('small',th,x.read?'Read':'Delivered');prev=x});
  const f=el('form',pane);f.className='compose';const ab=btn(f,'🖼',()=>pickPhoto(img=>{if(blocked(ME,peer)||blocked(peer,ME))return notify('Message not sent: blocked');W('eyeMsgs',[...msgs(),{from:ME,to:peer,text:'📷 Photo',img,t:Date.now()}]);draw()}));ab.type='button';ab.setAttribute('aria-label','Send a photo from EyeCloud');const i=field(f,'Message');i.value=draft;i.maxLength=1000;i.enterKeyHint='send';i.oninput=()=>draft=i.value;el('button',f,'↑').setAttribute('aria-label','Send');
- f.onsubmit=e=>{e.preventDefault();if(!draft.trim())return;if(blocked(ME,peer)||blocked(peer,ME))return notify('Message not sent: blocked');W('eyeMsgs',[...msgs(),{from:ME,to:peer,text:draft.trim(),t:Date.now()}]);draft='';draw();m.querySelector('.compose input').focus()};
+ f.onsubmit=e=>{e.preventDefault();if(!draft.trim())return;if(blocked(ME,peer)||blocked(peer,ME))return notify('Message not sent: blocked');const text=draft.trim();draft='';f.reset();W('eyeMsgs',[...msgs(),{from:ME,to:peer,text,t:Date.now()}]);draw();m.querySelector('.compose input').focus()};
  th.scrollTop=th.scrollHeight;if(focus)m.querySelector(focus)?.focus()};
  m.redraw=draw;draw()}
 addEventListener('storage',e=>{if(e.key!='eyeMsgs')return;const x=msgs().at(-1);if(x&&x.to==ME&&!x.read&&!blocked(ME,x.from)){notify('New message from '+x.from,'msg');if(P.ding)beep()}open.messages?.m.redraw()});
@@ -232,4 +232,4 @@ function panel(kind){const p=$('#panel');if(!p.hidden&&p.dataset.k==kind)return 
  else{tag(check(p,'Dark theme','dark'),'moon');const i=el('input',tag(el('label',p,'Brightness'),'sun'));i.type='range';i.min=40;i.max=100;i.value=P.bright;i.oninput=()=>{P.bright=+i.value;apply()};}}
 $('#nb').onclick=()=>panel('n');$('#cb').onclick=()=>panel('c');
 deco($('#cb'),'status','Controls');if(!ME)gate();apply();dock();tick();setInterval(tick,1000);
-</script><script src="config.js"></script><script src="extras.js"></script><script src="cloud.js"></script></html>
+</script><script src="config.js?v=3"></script><script src="extras.js?v=3"></script><script src="cloud.js"></script></html>
