@@ -9,4 +9,4 @@ window.EYE_FIREBASE = {
 
 // EyeGPT: paste your reCAPTCHA Enterprise site key between the quotes (see EYEGPT-SETUP.txt)
 window.EYE_APPCHECK = "6LfQR1IuAAAAAIlLQiDrZ76UfjN-NFM2yHQKQFy_";
-window.EYE_AI_MODEL = "gemini-3.8-flash";
+window.EYE_AI_MODEL = "gemini-3.5-flash-lite";

@@ -232,4 +232,4 @@ function panel(kind){const p=$('#panel');if(!p.hidden&&p.dataset.k==kind)return 
  else{tag(check(p,'Dark theme','dark'),'moon');const i=el('input',tag(el('label',p,'Brightness'),'sun'));i.type='range';i.min=40;i.max=100;i.value=P.bright;i.oninput=()=>{P.bright=+i.value;apply()};}}
 $('#nb').onclick=()=>panel('n');$('#cb').onclick=()=>panel('c');
 deco($('#cb'),'status','Controls');if(!ME)gate();apply();dock();tick();setInterval(tick,1000);
-</script><script src="config.js?v=4"></script><script src="extras.js?v=4"></script><script src="cloud.js"></script></html>
+</script><script src="config.js?v=6"></script><script src="extras.js?v=6"></script><script src="cloud.js"></script></html>
