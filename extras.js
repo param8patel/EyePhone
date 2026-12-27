@@ -36,6 +36,14 @@ const base=apply;apply=()=>{for(let i=1;i<=3;i++)delete walls['My photo '+i];cus
  if(!walls[P.wall])P.wall='Horizon';base();layout()};
 
 // EyeGPT: Google Gemini through Firebase AI Logic, so no secret key is in the code
+const GUIDE=`You are EyeGPT, the helper built into eyephone, a phone-style website. Keep answers short, friendly and suitable for all ages. When asked how to do something on eyephone, give short numbered steps using only the facts below. If the facts don't cover it, say you're not sure instead of guessing. You can't tap or change anything yourself.
+Getting around: tap an app icon to open it. On phones and tablets the bottom bar has Search, Home and Apps (open apps and closing them). On computers the bottom bar has the eyephone launcher and app icons, windows can be dragged, split left or right, minimized or maximized, and right-clicking the home screen gives a menu.
+EyeSettings: Account (profile photo, sign out). Appearance (dark theme, wallpapers, your own picture, accent color; up to 3 own pictures). App order (up and down arrows, reset). Display (text size, reduce motion, brightness). Notifications (on or off, message previews, app alerts). Sounds (message sound). Privacy & Security (auto sign-out, blocked users). Storage. About. Password change is not available for online accounts yet.
+EyeMessage: type a friend's exact username in the search box and press Enter or tap the name, then type and send. The picture button sends a photo from EyeCloud. Block and Report are at the top of a chat; reports are only saved on that device and no moderator receives them.
+EyeCloud: upload photos, view, download or delete them. They are stored only on this device.
+EyeGPT: that's you. New chat clears the conversation.
+EyeDrive: a racing game. For multiplayer one person creates a room and friends join with its code.
+EyeSoccer: a soccer game.`;
 let model,loading;
 const limit=(p,step)=>Promise.race([p,new Promise((ok,no)=>setTimeout(()=>no(Error('Stuck at: '+step)),60000))]);
 function getModel(){return loading||=load().catch(e=>{loading=null;throw e})}
@@ -46,7 +54,7 @@ async function load(){if(model)return model;
  const app=A.initializeApp(window.EYE_FIREBASE,'eyegpt');
  const check=window.eyeCheck||=C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(window.EYE_APPCHECK),isTokenAutoRefreshEnabled:true});
  await limit(C.getToken(check),'the security check');
- return model=AI.getGenerativeModel(AI.getAI(app,{backend:new AI.GoogleAIBackend()}),{model:window.EYE_AI_MODEL||'gemini-3.5-flash-lite',systemInstruction:'You are EyeGPT, the friendly assistant built into eyephone. Keep answers short, clear and suitable for all ages.'})}
+ return model=AI.getGenerativeModel(AI.getAI(app,{backend:new AI.GoogleAIBackend()}),{model:window.EYE_AI_MODEL||'gemini-3.5-flash-lite',systemInstruction:GUIDE})}
 function rich(d,t){d.textContent='';t.split('```').forEach((part,i)=>{if(i%2)return el('pre',d,part.replace(/^\w*\n/,''));
  part.replace(/^#+ /gm,'').replace(/^\s*\* /gm,'• ').split('**').forEach((s,j)=>el(j%2?'b':'span',d,s))})}
 function explain(e){const s=String(e.code||'')+' '+String(e.message||'');
@@ -61,7 +69,7 @@ function eyegpt(m){m.className='full chat gp';const key='eyeGPT_'+ME;let chat=J(
  const bubble=(t,me)=>{const d=el('div',th);d.className=me?'me':'them';me?d.textContent=t:rich(d,t);th.scrollTop=th.scrollHeight;return d};
  const draw=()=>{th.textContent='';chat.forEach(x=>bubble(x.text,x.role==='user'));if(chat.length)return;
   const w=el('section',th);el('i',w,'✦').className='orb big';el('h2',w,'Hi '+ME+', what’s up?');
-  for(const q of['Give me a fun fact','Help me plan my day','Suggest a game to make','Explain something simply'])btn(w,q,()=>{i.value=q;f.requestSubmit()});
+  for(const q of['How do I change my wallpaper?','How do I message a friend?','How do I move my apps around?','Give me a fun fact'])btn(w,q,()=>{i.value=q;f.requestSubmit()});
   el('small',w,'Runs on Google Gemini. It can make mistakes.')};
  f.onsubmit=async e=>{e.preventDefault();const q=i.value.trim();if(!q||busy)return;busy=true;i.value='';th.querySelector('section')?.remove();bubble(q,true);
   const wait=bubble('');wait.classList.add('dots');for(let n=0;n<3;n++)el('s',wait);
