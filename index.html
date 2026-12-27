@@ -99,7 +99,7 @@ function opt(m,name,key,vals){const l=el('label',m,name),s=el('select',l);vals.f
 function check(m,name,key){const l=el('label',m,name),i=el('input',l);i.type='checkbox';i.checked=P[key];i.onchange=()=>{P[key]=i.checked;apply()};return l}
 // eyephone icon set: rounded lines with one solid "pupil" accent
 const I={eye:'M2 12q10-11 20 0q-10 11-20 0z|M12 9a3 3 0 1 0 .1 0',search:'M10 4a6 6 0 1 0 .1 0M15 15l5 5|M10 8a2 2 0 1 0 .1 0',home:'M4 11l8-7 8 7v9H4z|M10 14h4v6h-4z',apps:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z|M16.500 13a3.500 3.500 0 1 0 .1 0',bell:'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16|M10 19h4l-2 3z',status:'M3 17v2M7 13v6M11 9v10M15 8h6v12h-6z|M16.500 12h3v6.500h-3z',left:'M4 4h16v16H4z|M5 5h6v14H5z',right:'M4 4h16v16H4z|M13 5h6v14h-6z',min:'M5 18h14|',max:'M5 5h14v14H5z|',close:'M6 6l12 12M18 6L6 18|',moon:'M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z|',wall:'M3 5h18v14H3zM3 17l6-6 5 5 3-3 4 4|M16 7a2 2 0 1 0 .1 0',drop:'M12 3q14 18 0 18t0-18z|M12 13a3 3 0 1 0 .1 0',sun:'M12 7a5 5 0 1 0 .1 0M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2|',
- msg:'M4 5h16v11H10l-5 4v-4H4z|M12 8a2.500 2.500 0 1 0 .1 0',cloud:'M7 18a4 4 0 0 1 0-8a5 5 0 0 1 10-1a4.500 4.500 0 0 1 0 9z|M12 11a2 2 0 1 0 .1 0',drive:'M8 3L3 21M16 3l5 18M12 3v3|M8 12h8l2 4v4h-3v-2H9v2H6v-4z',settings:'M4 7h16M4 17h16M9 4a3 3 0 1 0 .1 0|M15 13.500a3.500 3.500 0 1 0 .1 0'};
+ msg:'M4 5h16v11H10l-5 4v-4H4z|M12 8a2.500 2.500 0 1 0 .1 0',cloud:'M7 18a4 4 0 0 1 0-8a5 5 0 0 1 10-1a4.500 4.500 0 0 1 0 9z|M12 11a2 2 0 1 0 .1 0',drive:'M8 3L3 21M16 3l5 18M12 3v3|M8 12h8l2 4v4h-3v-2H9v2H6v-4z',soccer:'M12 3a9 9 0 1 0 .1 0M12 8V3M16 11l5-2M14.5 15.5l3 4M9.5 15.5l-3 4M8 11L3 9|M12 8l4 3-1.5 4.500h-5L8 11z',settings:'M4 7h16M4 17h16M9 4a3 3 0 1 0 .1 0|M15 13.500a3.500 3.500 0 1 0 .1 0'};
 const svg=n=>{const[a,b]=I[n].split('|');return '<svg class="g" viewBox="0 0 24 24"><path d="'+a+'"/><path class="f" d="'+b+'"/></svg>'};
 function deco(e,n,label){e.innerHTML=svg(n);e.title=label;e.setAttribute('aria-label',label);return e}
 function tag(e,n){e.insertAdjacentHTML('afterbegin',svg(n));return e}
@@ -112,7 +112,7 @@ function focusWin(w){w.style.zIndex=++z}
 function minimize(id){const a=open[id];if(!a||a.w.classList.contains('min'))return;APPS[id].pause?.(a.m);leave(a.w,()=>{if(a.w.classList.contains('out')||calm()){a.w.classList.add('min');a.w.classList.remove('out')}})}
 function launch(id){$('#panel').hidden=true;const A=APPS[id];let a=open[id];if(a){a.w.classList.remove('min','out');a.m.redraw?.();return focusWin(a.w)}
  const w=el('section',document.body);w.className='win'+(mode()!='desk'||innerWidth<1100?' max':'');w.style.cssText='left:'+(60+z%5*24)+'px;top:'+(60+z%5*20)+'px;width:min(900px,85vw);height:min(600px,72vh)';
- const h=el('header',w);tag(el('b',h,A.name),{drive:'drive',settings:'settings',messages:'msg',cloud:'cloud'}[id]||'eye');const m=el('main',w);
+ const h=el('header',w);tag(el('b',h,A.name),{drive:'drive',settings:'settings',messages:'msg',cloud:'cloud',soccer:'soccer'}[id]||'eye');const m=el('main',w);
  const side=c=>morph(w,()=>{w.classList.add('max');w.classList.remove('left','right');w.classList.add(c)});
  if(mode()!='phone'){deco(btn(h,'',()=>side('left')),'left','Split left').className='wm';deco(btn(h,'',()=>side('right')),'right','Split right').className='wm'}
  const big=()=>morph(w,()=>{w.classList.toggle('max');w.classList.remove('left','right')});
@@ -216,7 +216,7 @@ function settings(m){const page=name=>{m.textContent='';if(!name){const who=el('
   if(name=='Storage'){const p=el('p',g,'Counting…');mine().then(a=>p.textContent=`${a.filter(f=>!f.dir).length} files, ${size(a.reduce((n,f)=>n+f.size,0))}`)}
   if(name=='About')el('p',g,'eyephone 0.2. Accounts, messages and files are stored in this browser and do not sync between devices.')};page()}
 Object.assign(APPS.drive,{name:'EyeDrive'});APPS.settings.mount=settings;
-APPS.soccer={name:'EyeSoccer',cls:'soc',icon:svg('eye'),mount(m){m.className='full';const f=el('iframe',m);f.allow='fullscreen';f.src='soccer.html';f.onload=()=>f.contentWindow.focus()}};
+APPS.soccer={name:'EyeSoccer',cls:'soc',icon:svg('soccer'),mount(m){m.className='full';const f=el('iframe',m);f.allow='fullscreen';f.src='soccer.html';f.onload=()=>f.contentWindow.focus()}};
 APPS.messages={name:'EyeMessage',icon:svg('msg'),cls:'msg',mount:messages};APPS.cloud={name:'EyeCloud',icon:svg('cloud'),cls:'cl',mount:cloud};
 let idle=Date.now();addEventListener('pointerdown',()=>idle=Date.now(),true);addEventListener('keydown',()=>idle=Date.now(),true);
 setInterval(()=>{const n=parseInt(P.lock);if(document.activeElement?.tagName=='IFRAME')idle=Date.now();if(n&&Date.now()-idle>n*6e4)signOut()},10000);
