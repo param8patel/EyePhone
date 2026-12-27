@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.token.email.split('@')[0]; }
+    match /users/{n} { allow read: if request.auth != null; allow write: if request.auth != null && me() == n; }
+    match /prefs/{n} { allow read, write: if request.auth != null && me() == n; }
+    match /blocks/{n} { allow read, write: if request.auth != null && me() == n; }
+    match /messages/{id} {
+      allow read: if request.auth != null && me() in resource.data.members;
+      allow create: if request.auth != null && request.resource.data.from == me()
+        && request.resource.data.members == [me(), request.resource.data.to]
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && (!exists(/databases/$(db)/documents/blocks/$(request.resource.data.to))
+          || !(me() in get(/databases/$(db)/documents/blocks/$(request.resource.data.to)).data.list));
+      allow update: if request.auth != null && resource.data.to == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+  }
+}
