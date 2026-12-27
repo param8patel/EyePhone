@@ -1,0 +1,6 @@
+EyeGPT setup (one time)
+1. Firebase console > project eyephone-1 > AI Services > AI Logic > Get started. Pick "Gemini Developer API" (stay on the free Spark plan).
+2. In the setup / App Check screen, register your web app with reCAPTCHA Enterprise. Add your Netlify domain to the key.
+3. Paste that SITE key (not a secret key) into config.js: window.EYE_APPCHECK = "...";
+4. Upload index.html, config.js, extras.js (new) and your other files to Netlify, keeping folders.
+Never put a Gemini API key in these files.

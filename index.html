@@ -202,10 +202,11 @@ function cloud(m){const draw=async()=>{let all;try{all=await mine()}catch(e){m.t
  list.forEach((f,k)=>thumb(g,f,()=>show(k)));
  const other=all.filter(f=>!f.dir&&!f.type?.startsWith('image/'));if(other.length){el('h3',m,'Other files');other.forEach(f=>{const r=el('div',m);r.className='file';el('span',r,f.name);btn(r,'Download',()=>save(f));sure(r,'Delete',async()=>{await tx('readwrite',s=>s.delete(f.id));draw()})})}};draw()}
 function settings(m){const page=name=>{m.textContent='';if(!name){const who=el('div',m);who.className='group';tag(btn(who,ME,()=>page('Account')),'eye');const g=el('div',m);g.className='group';
-   for(const[n,i]of[['Appearance','wall'],['Display','sun'],['Notifications','bell'],['Sounds','status'],['Privacy & Security','eye'],['Storage','apps'],['About','home']])tag(btn(g,n,()=>page(n)),i);return}
+   for(const[n,i]of[['Appearance','wall'],['App order','apps'],['Display','sun'],['Notifications','bell'],['Sounds','status'],['Privacy & Security','eye'],['Storage','apps'],['About','home']])tag(btn(g,n,()=>page(n)),i);return}
   btn(m,'‹ Settings',()=>page());el('h3',m,name);const g=el('div',m);g.className='group';
   if(name=='Account'){avatar(g,ME);el('p',g,'Signed in as '+ME);const ph=field(el('label',g,'Profile photo'),'Profile photo','file');ph.accept='image/*';ph.onchange=async()=>{try{const i=await createImageBitmap(ph.files[0]),c=document.createElement('canvas'),m=Math.min(i.width,i.height);c.width=c.height=96;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);const all=users();all[ME].photo=c.toDataURL('image/jpeg',.8);W('eyeUsers',all);page(name)}catch(e){notify('That file is not a picture')}};sure(g,'Sign out',signOut)}
-  if(name=='Appearance'){check(g,'Dark theme','dark');opt(g,'Wallpaper','wall',Object.keys(walls));const c=el('input',el('label',g,'Accent color'));c.type='color';c.value=P.accent;c.oninput=()=>{P.accent=c.value;apply()}}
+  if(name=='Appearance'){check(g,'Dark theme','dark');window.wallPicker?.(g,()=>page(name));const c=el('input',el('label',g,'Accent color'));c.type='color';c.value=P.accent;c.oninput=()=>{P.accent=c.value;apply()}}
+  if(name=='App order')window.orderPage?.(g,()=>page(name));
   if(name=='Display'){opt(g,'Text size','text',['Small','Default','Large']);check(g,'Reduce motion','still');const r=el('input',el('label',g,'Brightness'));r.type='range';r.min=40;r.max=100;r.value=P.bright;r.oninput=()=>{P.bright=+r.value;apply()}}
   if(name=='Notifications'){check(g,'Allow notifications','notes');check(g,'Show message previews','previews');check(g,'EyeMessage alerts','n_msg');check(g,'EyeCloud alerts','n_cloud')}
   if(name=='Sounds'){check(g,'Message sound','ding');btn(g,'Play sound',beep)}
@@ -231,4 +232,4 @@ function panel(kind){const p=$('#panel');if(!p.hidden&&p.dataset.k==kind)return 
  else{tag(check(p,'Dark theme','dark'),'moon');const i=el('input',tag(el('label',p,'Brightness'),'sun'));i.type='range';i.min=40;i.max=100;i.value=P.bright;i.oninput=()=>{P.bright=+i.value;apply()};}}
 $('#nb').onclick=()=>panel('n');$('#cb').onclick=()=>panel('c');
 deco($('#cb'),'status','Controls');if(!ME)gate();apply();dock();tick();setInterval(tick,1000);
-</script><script src="config.js"></script><script src="cloud.js"></script></html>
+</script><script src="config.js"></script><script src="extras.js"></script><script src="cloud.js"></script></html>

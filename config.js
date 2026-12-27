@@ -6,3 +6,7 @@ window.EYE_FIREBASE = {
   messagingSenderId: "1064759566546",
   appId: "1:1064759566546:web:e686a264dabb0e75244d0b"
 };
+
+// EyeGPT: paste your reCAPTCHA Enterprise site key between the quotes (see EYEGPT-SETUP.txt)
+window.EYE_APPCHECK = "";
+window.EYE_AI_MODEL = "gemini-3.8-flash";
