@@ -591,7 +591,7 @@ function draw(){
  const X=x=>(x+300)/30+12,Y=y=>(y+450)/36,dot=(x,y,c)=>{m.fillStyle=c;m.fillRect(X(x)-3,Y(y)-3,6,6)},stroke=(p,c,w)=>{m.strokeStyle=c;m.lineWidth=w;m.beginPath();p.forEach(q=>m.lineTo(X(q[0]),Y(q[1])));m.stroke()};
  roads.forEach(r=>stroke([r[0],r[1]],'#8d94a8',1));
  if(mode=='Race'){stroke([...track,track[0]],'#20f0d0',2);
-  const g=S.ghosts[S.city]?.[frame];if(g)place('ghost',g[0],g[1],g[2],'#ffffff','Ghost',.3)}
+  const g=S.showGhost!==false&&S.ghosts[S.city]?.[frame];if(g)place('ghost',g[0],g[1],g[2],'#ffffff','Ghost',.3)}
  mates().forEach(p=>{const q=p.presence,c=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:'#ffffff',pc=/^#[0-9a-f]{6}$/i.test(q.paint)?q.paint:null;if(Number.isFinite(q.x)&&Number.isFinite(q.y)){const k=p.peer+c+q.name+q.car,s=smooth[k]||(smooth[k]={x:q.x,y:q.y,a:+q.a||0});if(s.u!==q.updatedAt){s.u=q.updatedAt;s.at=Date.now()}const f=Math.min(20,(Date.now()-s.at)/16.7+4)*(+q.v||0);s.x+=(q.x+Math.cos(q.a)*f-s.x)*.3;s.y+=(q.y+Math.sin(q.a)*f-s.y)*.3;seenAt[p.peer]=s;s.a+=Math.atan2(Math.sin(q.a-s.a),Math.cos(q.a-s.a))*.2||0;place(k,s.x,s.y,s.a,pc,String(q.name).slice(0,12),1,q.car|0);dot(q.x,q.y,c)}});
  const bx=car.x-Math.cos(car.a)*back(),by=car.y-Math.sin(car.a)*back();place('me',bx,by,car.a,S.paint[S.car],'');if(!cars.me.userData.lit)headlights(cars.me);if(intro)roll(cars.me,intro*.0018);$('pause')?.parentNode.classList.toggle('intro',intro>0);dot(car.x,car.y,S.color);
  if(!tail||tail.parent!==scene){tail=new THREE.Group();for(const z of[-4.5,4.5]){const s=new THREE.Sprite(new THREE.SpriteMaterial({color:'#ff1a1a',transparent:true,opacity:.5}));s.position.set(-18.5,6,z);s.scale.set(3,1.2,1);tail.add(s)}scene.add(tail)}tail.position.set(bx,0,by);tail.rotation.y=-car.a;tail.children.forEach(s=>s.material.opacity=keys.d?1:.35);
@@ -617,7 +617,7 @@ Home(){
  const n=el('input','',q);n.value=S.name;n.maxLength=12;n.ariaLabel='Driver name';n.oninput=()=>{S.name=n.value;save();share()};
  el('h3','Pick a city');const cl=el('div','');cl.className='grid';for(const[k,c]of Object.entries(CITIES)){const b=btn(c.n,()=>{S.city=k;save();show('Home')},cl);el('small',c.d,b);if(k==S.city)b.className='on'}
   const big=el('div','');big.style.marginTop='10px';big.style.gridTemplateColumns='1fr';big.className='big';btn('Race',()=>{if(room){goId=Date.now();room.presence({mode:'Race',city:S.city,go:goId}).catch(e=>console.error(e))}show('Race')},big);
- const g=row();for(const[k,n]of[['ai','AI racers'],['multi','Multiplayer']])btn(`${n}: ${S[k]===false?'off':'on'}`,()=>{S[k]=S[k]===false;save();share();show('Home')},g);btn(S.low?'Graphics: low':'Graphics: high',()=>{S.low=!S.low;save();location.reload()},g);
+ const g=row();for(const[k,n]of[['ai','AI racers'],['multi','Multiplayer'],['showGhost','Ghost car']])btn(`${n}: ${S[k]===false?'off':'on'}`,()=>{S[k]=S[k]===false;save();share();show('Home')},g);btn(S.low?'Graphics: low':'Graphics: high',()=>{S.low=!S.low;save();location.reload()},g);
   const mp=el('section','');mp.style.cssText='margin:16px 0;padding:14px;border:1px solid #ffffff35;border-radius:14px;background:#ffffff08';
   el('h3','PLAY WITH FRIENDS',mp);
   if(roomCode){el('b','ROOM CODE  '+roomCode,mp);el('small','Send this code to friends so they can join.',mp);const mr=row();btn('Copy code',()=>{navigator.clipboard?.writeText(roomCode).then(()=>{msg='Room code copied!'})},mr);btn('Leave room',leaveRoom,mr)}
