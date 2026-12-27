@@ -24,9 +24,11 @@ button,input{font:inherit;padding:10px 16px;border-radius:8px;border:0}button{ba
 #stick i{position:absolute;left:24px;top:24px;width:36px;height:36px;border-radius:50%;background:#fffc}
 #power{position:fixed;left:50%;bottom:calc(180px + env(safe-area-inset-bottom));width:180px;height:12px;margin-left:-90px;background:#0b1b3acc;border-radius:8px;overflow:hidden;pointer-events:none}
 #power i{display:block;height:100%}
+#goal{position:fixed;top:14%;left:0;right:0;text-align:center;pointer-events:none;font:italic 900 clamp(34px,8vw,80px) system-ui;text-shadow:0 4px 0 #0b1b3a}
 </style>
 <div id="hud"></div><div id="pad"><button data-k="j">Pass</button><button data-k="k">Shoot</button><button data-k="l">Skill</button><button data-k="shift">Sprint</button></div>
 <div id="stick" hidden><i></i></div><div id="power" hidden><i></i></div>
+<div id="goal" role="status" hidden></div>
 <div id="menu"><h1>Eye<br>Soccer</h1>
 <label>Your kit <input type="color" id="kit" value="#2f6bff"></label>
 <button id="solo">Play the bot</button><button id="make">Play a friend</button>
@@ -59,10 +61,12 @@ const ring=new T.Mesh(new T.RingGeometry(.8,1,24),new T.MeshBasicMaterial({color
 const form=[[-28,0],[-16,-8],[-16,8],[-6,-4],[-4,6]];
 const P=[...Array(10)].map((_,i)=>({i,t:i<5?0:1,x:0,z:0,a:0,run:0,safe:0,cool:0,spin:0,m:avatar()}));
 let B,own=null,score=[0,0],time=240,mode=null,team=0,kits=['#2f6bff','#e8423f'],ctl=[3,8];
-function reset(){B={x:0,y:.4,z:0,vx:0,vy:0,vz:0};own=null;for(const p of P){const f=form[p.i%5];p.x=p.t?-f[0]:f[0];p.z=f[1];p.a=p.t?-Math.PI/2:Math.PI/2}}
+const CELE=['Backflip','Helicopter','Knee slide','Star jumps','The worm','Robot dance'];let cele=null,lastCele=-1;
+function goal(t){score[t]++;let type;do type=Math.random()*CELE.length|0;while(type===lastCele);lastCele=type;cele={t:3.5,type,who:B.last&&B.last.t===t?B.last.i:ctl[t]}}
+function reset(){cele=null;B={x:0,y:.4,z:0,vx:0,vy:0,vz:0};own=null;for(const p of P){const f=form[p.i%5];p.x=p.t?-f[0]:f[0];p.z=f[1];p.a=p.t?-Math.PI/2:Math.PI/2}}
 reset();
 function move(p,dx,dz,v,dt){const d=Math.hypot(dx,dz);if(d<.1)return;v*=Math.min(1,d);p.x=Math.max(-30,Math.min(30,p.x+dx/d*v*dt));p.z=Math.max(-20,Math.min(20,p.z+dz/d*v*dt));p.a=Math.atan2(dx,dz);p.run+=v*dt*1.6}
-function kick(p,tx,tz,v,up){const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz)||1;B.vx=dx/d*v;B.vz=dz/d*v;B.vy=up;own=null;p.cool=.5}
+function kick(p,tx,tz,v,up){const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz)||1;B.vx=dx/d*v;B.vz=dz/d*v;B.vy=up;own=null;p.cool=.5;B.last=p}
 function act(p,a){if(a.k==='l'&&!a.combo){if(own!==p)return;if(a.sp){kick(p,p.x+Math.sin(p.a)*9,p.z+Math.cos(p.a)*9,17,2);p.cool=.25}else{p.spin=.45;p.safe=.9}return}
  if(own!==p){if(a.k!=='l')p.lunge=.3;return}const gx=p.t?-30:30,fx=Math.sin(p.a),fz=Math.cos(p.a);
  if(a.k==='k'){if(a.combo){kick(p,p.x+fx*10,p.z+fz*10,11,11);return}const g2=a.aim??Math.atan2(gx-p.x,(Math.random()-.5)*7-p.z);p.a=g2;kick(p,p.x+Math.sin(g2)*10,p.z+Math.cos(g2)*10,10+a.pow*35,1+a.pow*6);return}
@@ -76,7 +80,7 @@ function down(k){if(keys[k])return;keys[k]=1;if(k==='k')held=performance.now();i
 function up(k){if(k==='k'&&keys.k)send('k',power());keys[k]=0}
 onkeydown=e=>{if(e.target.tagName!=='INPUT')down(e.key.toLowerCase())};onkeyup=e=>up(e.key.toLowerCase());
 let aim=null,mouse=null,thumb=null;const power=()=>Math.min(1,(performance.now()-held)/1200);
-const arrow=new T.Group(),am=new T.MeshBasicMaterial({color:'#d7ff3f'}),shaft=new T.Mesh(new T.BoxGeometry(.25,.05,1),am),tip=new T.Mesh(new T.ConeGeometry(.6,1.2,3),am);tip.rotation.x=Math.PI/2;arrow.add(shaft,tip);S.add(arrow);
+const arrow=new T.Group(),am=new T.MeshBasicMaterial({color:'#d7ff3f'}),shaft=new T.Mesh(new T.BoxGeometry(.55,.1,1),am),tip=new T.Mesh(new T.ConeGeometry(1,1.8,3),am);tip.rotation.x=Math.PI/2;arrow.add(shaft,tip);S.add(arrow);
 for(const b of $('pad').children){const k=b.dataset.k;let at=null;
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);at=[e.clientX,e.clientY];if(k==='k')aim=mouse=null;down(k)};
  b.onpointermove=e=>{if(k!=='k'||!at)return;const x=e.clientX-at[0],y=e.clientY-at[1];if(Math.hypot(x,y)>14)aim=Math.atan2(x,y)};
@@ -90,21 +94,21 @@ cv.oncontextmenu=$('pad').oncontextmenu=e=>e.preventDefault();
 onblur=()=>{for(const k in keys)keys[k]=0;drag=null;dir={x:0,z:0};stick()};
 function aiming(c){if(mouse){ray.setFromCamera({x:mouse[0]/innerWidth*2-1,y:1-mouse[1]/innerHeight*2},C);if(ray.ray.intersectPlane(ground,hit))aim=Math.atan2(hit.x-c.x,hit.z-c.z)}
  const charge=keys.k?power():0,mine=own===c||(mode==='guest'&&Math.hypot(B.x-c.x,B.z-c.z)<1.3);
- arrow.visible=!!mode&&mode!=='wait'&&(mine||!!keys.k);$('power').hidden=!keys.k;const bar=$('power').firstChild;bar.style.width=charge*100+'%';bar.style.background=am.color.set(`hsl(${75-75*charge},100%,55%)`).getStyle();
+ arrow.visible=!cele&&!!mode&&mode!=='wait'&&(mine||!!keys.k);$('power').hidden=!keys.k||!!cele;const bar=$('power').firstChild;bar.style.width=charge*100+'%';bar.style.background=am.color.set(`hsl(${52-52*charge},100%,55%)`).getStyle();
  const len=2.5+charge*5;arrow.position.set(c.x,.12,c.z);arrow.rotation.y=aim??Math.atan2((c.t?-30:30)-c.x,-c.z);shaft.scale.z=len;shaft.position.z=.9+len/2;tip.position.z=1.3+len}
-function step(dt){if(time<=0)return;time-=dt;const inp=[input(),remote];ctl=[0,1].map(t=>(own&&own.t===t&&own.i%5?own:near(t)).i);
+function step(dt){if(cele){cele.t-=dt;if(cele.t<=0)reset();return}if(time<=0)return;time-=dt;const inp=[input(),remote];ctl=[0,1].map(t=>(own&&own.t===t&&own.i%5?own:near(t)).i);
  for(const p of P){p.safe-=dt;p.cool-=dt;p.spin-=dt;p.lunge-=dt;const gx=p.t?-30:30,human=ctl[p.t]===p.i&&(p.t===0||mode==='host');
   if(human){const u=inp[p.t];move(p,u.x,u.z,(u.sp?11:8)*(p.lunge>0?1.8:1),dt)}
   else if(p.i%5===0){move(p,-gx*.93-p.x,Math.max(-4.5,Math.min(4.5,B.z))-p.z,7,dt);if(own===p)kick(p,0,(Math.random()-.5)*30,24,8)}
   else if(own===p){move(p,gx-p.x,-p.z*.4,6.5,dt);if(Math.abs(gx-p.x)<13)act(p,{k:'k',pow:.3});else if(Math.random()<dt*.6)act(p,{k:'j'})}
   else if(ctl[p.t]===p.i)move(p,B.x-p.x,B.z-p.z,7,dt);
   else{const f=form[p.i%5];move(p,(p.t?-f[0]:f[0])*.6+B.x*.6-p.x,f[1]+B.z*.3-p.z,6,dt)}
-  if(own!==p&&p.cool<=0&&B.y<(p.i%5?1.6:3)&&Math.hypot(p.x-B.x,p.z-B.z)<(p.i%5?1.2:1.7)&&(!own||own.safe<=0&&own.t!==p.t)){if(own)own.cool=.8;own=p;p.safe=.5}}
+  if(own!==p&&p.cool<=0&&B.y<(p.i%5?1.6:3)&&Math.hypot(p.x-B.x,p.z-B.z)<(p.i%5?1.2:1.7)&&(!own||own.safe<=0&&own.t!==p.t)){if(own)own.cool=.8;own=p;B.last=p;p.safe=.5}}
  for(let i=0;i<10;i++)for(let j=i+1;j<10;j++){const a=P[i],b=P[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<1.15){const nx=d?dx/d:1,nz=d?dz/d:0,o=(1.15-d)/2;a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o}}
  if(own){B.x=own.x+Math.sin(own.a)*.9;B.z=own.z+Math.cos(own.a)*.9;B.y=.4;B.vx=B.vy=B.vz=0}
  else{B.x+=B.vx*dt;B.y+=B.vy*dt;B.z+=B.vz*dt;B.vy-=22*dt;if(B.y<.4){B.y=.4;B.vy=Math.abs(B.vy)*.5;B.vx*=.99;B.vz*=.99}B.vx*=1-.6*dt;B.vz*=1-.6*dt;
   if(Math.abs(B.z)>20){B.z=Math.sign(B.z)*20;B.vz*=-.7}
-  if(Math.abs(B.x)>30){if(Math.abs(B.z)<5&&B.y<3){score[B.x>0?0:1]++;reset()}else{B.x=Math.sign(B.x)*30;B.vx*=-.6}}}}
+  if(Math.abs(B.x)>30){if(Math.abs(B.z)<5&&B.y<3){goal(B.x>0?0:1)}else{B.x=Math.sign(B.x)*30;B.vx*=-.6}}}}
 let db,me,cur,unsub,last=0,sent=0;
 async function online(create){try{const fb=window.parent.firebase,u=fb.auth().currentUser,J=window.parent.JSON,clean=o=>J.parse(JSON.stringify(o));
  const code=create?Math.random().toString(36).slice(2,8).toUpperCase():$('code').value.trim().toUpperCase();if(code.length!==6)return $('msg').textContent='Room codes have 6 characters.';
@@ -120,17 +124,28 @@ $('make').onclick=()=>online(true);$('join').onclick=()=>online(false);
 $('solo').onclick=()=>{unsub&&unsub();mode='solo';team=0;kits[0]=$('kit').value;score=[0,0];time=240;reset();$('menu').hidden=true};
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000)||0;last=now;
  if(mode==='solo'||mode==='host')step(dt);
- if(mode==='guest'&&cur){const s=cur,k=Math.min(1,dt*12);B.x+=(s[0]-B.x)*k;B.y=s[1];B.z+=(s[2]-B.z)*k;score=[s[3],s[4]];time=s[5];ctl=[s[6],s[7]];P.forEach((p,i)=>{const x=s[8+i*4],z=s[9+i*4],d=Math.hypot(x-p.x,z-p.z);p.x+=(x-p.x)*k;p.z+=(z-p.z)*k;p.a=s[10+i*4];p.spin=s[11+i*4];p.run+=d*k*1.6})}
- if(me&&now-sent>125&&(mode==='host'||mode==='guest')){sent=now;me(mode==='host'?{s:[B.x,B.y,B.z,...score,time,...ctl,...P.flatMap(p=>[p.x,p.z,p.a,p.spin||0])].map(v=>+v.toFixed(2))}:{in:input(),...(queue&&{q:queue})})}
- for(const p of P){const m=p.m,w=Math.sin(p.run)*.8;m.position.set(p.x,0,p.z);m.rotation.y=p.a+(p.spin>0?p.spin/.45*Math.PI*2:0);m.shirt.color.set(p.i%5?kits[p.t]:p.t?'#ffb020':'#22c7a9');m.limbs.forEach((l,i)=>l.rotation.x=(i===1||i===2?-w:w))}
+ if(mode==='guest'&&cur){const s=cur,k=Math.min(1,dt*12);B.x+=(s[0]-B.x)*k;B.y=s[1];B.z+=(s[2]-B.z)*k;score=[s[3],s[4]];time=s[5];ctl=[s[6],s[7]];cele=s[48]>0?{t:s[48],type:s[49],who:s[50]}:null;P.forEach((p,i)=>{const x=s[8+i*4],z=s[9+i*4],d=Math.hypot(x-p.x,z-p.z);p.x+=(x-p.x)*k;p.z+=(z-p.z)*k;p.a=s[10+i*4];p.spin=s[11+i*4];p.run+=d*k*1.6})}
+ if(me&&now-sent>125&&(mode==='host'||mode==='guest')){sent=now;me(mode==='host'?{s:[B.x,B.y,B.z,...score,time,...ctl,...P.flatMap(p=>[p.x,p.z,p.a,p.spin||0]),...(cele?[cele.t,cele.type,cele.who]:[0,0,0])].map(v=>+v.toFixed(2))}:{in:input(),...(queue&&{q:queue})})}
+ for(const p of P){const m=p.m,w=Math.sin(p.run)*.8;m.position.set(p.x,0,p.z);m.rotation.set(0,0,0);m.limbs.forEach(l=>l.rotation.z=0);m.rotation.y=p.a+(p.spin>0?p.spin/.45*Math.PI*2:0);m.shirt.color.set(p.i%5?kits[p.t]:p.t?'#ffb020':'#22c7a9');m.limbs.forEach((l,i)=>l.rotation.x=(i===1||i===2?-w:w))}
  ball.position.set(B.x,B.y,B.z);ball.rotation.x+=B.vz*dt;ball.rotation.z-=B.vx*dt;const c=P[ctl[team]];ring.position.set(c.x,.06,c.z);
  const home=!mode||mode==='wait';$('hud').hidden=$('pad').hidden=home;ring.visible=!home;
  if(home){kits[0]=$('kit').value;const h=P[4],wide=C.aspect>.9,sway=Math.sin(now/2600)*.5,d=wide?9:13;h.m.rotation.y=sway*.3;h.m.limbs[3].rotation.z=2.6+Math.sin(now/220)*.25;
   ball.position.set(h.x+1.3,.4,h.z+.6);ball.rotation.y=now/900;const tx=h.x-(wide?2.6:0),ty=wide?1.8:-.6;C.position.set(tx+Math.sin(sway)*d,ty+1.6,h.z+Math.cos(sway)*d);C.lookAt(tx,ty,h.z)}
  else{P[4].m.limbs[3].rotation.z=0;const far=Math.min(1.7,Math.max(1,1.4/C.aspect)),fx=B.x*(C.aspect<1?.95:.7);C.position.set(fx,19*far,B.z*.3+27*far);C.lookAt(fx,0,B.z*.3)}
+ $('goal').hidden=!cele;
+ if(cele){const e=3.5-cele.t,h=P[cele.who],m=h.m,[la,lb,aa,ab]=m.limbs,w=Math.sin(e*9),up=v=>{aa.rotation.z=-v;ab.rotation.z=v};$('goal').textContent='GOAL! '+CELE[cele.type];
+  m.limbs.forEach(l=>l.rotation.x=0);m.rotation.y=0;
+  if(cele.type===0){const k=(e%1.2)/1.2;m.position.y=Math.sin(k*Math.PI)*3.5+1.4*(1-Math.cos(k*6.283))/2;m.rotation.x=-k*6.283;up(2.6)}
+  else if(cele.type===1){m.rotation.y=e*14;m.position.y=Math.abs(w)*.6;up(1.57)}
+  else if(cele.type===2){m.position.x+=Math.min(e,2)*2.5-2.5;m.position.y=-.55;m.rotation.y=1.57;la.rotation.x=lb.rotation.x=1.4;up(2.4)}
+  else if(cele.type===3){const j=Math.abs(Math.sin(e*5));m.position.y=j*1.8;up(.3+j*2.4);la.rotation.z=-j*.7;lb.rotation.z=j*.7}
+  else if(cele.type===4){m.rotation.x=1.45+w*.25;m.rotation.y=1.57;m.position.y=.5+Math.abs(w)*.7;aa.rotation.x=ab.rotation.x=-2.8}
+  else{const q=Math.floor(e*4)%4;aa.rotation.x=q<2?-1.57:0;ab.rotation.x=q%2?-1.57:0;m.rotation.y=(q-1.5)*.5}
+  for(const o of P)if(o.t===h.t&&o!==h&&o.i%5){o.m.position.y=Math.abs(Math.sin(e*7+o.i))*.8;o.m.limbs[2].rotation.z=-2.6;o.m.limbs[3].rotation.z=2.6}
+  C.position.set(m.position.x+Math.sin(e*.5)*5,5,m.position.z+12);C.lookAt(m.position.x,1.6,m.position.z)}
  C.updateMatrixWorld();aiming(P[ctl[team]]);
  const t=Math.max(0,Math.ceil(time));$('hud').textContent=`${score[0]} - ${score[1]}   ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}${t?'':'  Full time'}`;
- if(!t&&mode)$('menu').hidden=false;R.render(S,C)}
+ if(!t&&mode&&!cele)$('menu').hidden=false;R.render(S,C)}
 requestAnimationFrame(frame);
 setTimeout(()=>$('load').classList.add('done'),1900);
 </script>
