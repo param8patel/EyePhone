@@ -101,7 +101,7 @@ async function connectRoom(code,create){
  code=normCode(code);if(code.length!==6){msg='Room codes have 6 characters.';show('Home');return}
  const fs=fb.firestore(),doc=fs.collection('eyeDriveRooms').doc(code),uid=u.uid;
  try{
-  if(create){if((await doc.get()).exists){msg='Code already taken. Try creating again.';show('Home');return}await doc.set({host:uid,status:'open',city:S.city,createdAt:fb.firestore.FieldValue.serverTimestamp()})}
+  if(create){if((await doc.get()).exists){msg='Code already taken. Try creating again.';show('Home');return}await doc.set({host:uid,status:'open',city:S.city,createdAt:Date.now()})}
   else if(!(await doc.get()).exists){msg='Room not found. Check the code.';show('Home');return}
   if(roomUnsub)roomUnsub();roomCode=code;roomRef=doc;const player=doc.collection('players').doc(uid);
   room={presence:data=>player.set({...data,uid,name:S.name,updatedAt:fb.firestore.FieldValue.serverTimestamp()},{merge:true})};
