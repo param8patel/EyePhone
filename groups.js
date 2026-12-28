@@ -18,8 +18,21 @@ const css=document.createElement('style');css.textContent=`.gm{display:flex;flex
 .gc .gmsg{display:flex;gap:12px;padding:2px 8px;border-radius:6px;margin-top:12px}.gc .gmsg.same{margin-top:0}.gc .gmsg:hover{background:#2e3035}.gc .gmsg>.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:#5865f2;color:#fff;font-weight:700;object-fit:cover}.gc .same .gap{width:40px;flex:none}.gc .gmsg p{margin:2px 0;line-height:1.4}.gc .gmsg time{font-size:11px;color:#949ba4;margin-left:8px}
 .gc .hi{margin:24px 8px}.gc .hi h2{color:#fff;margin:0;font-size:26px}
 .gc form{padding:0 16px 14px}.gc form input{background:#383a40;border:0;border-radius:10px;color:#fff;padding:12px 16px}.gc form button{border-radius:10px;padding:0 18px}
-@media(max-width:600px){.gc aside{width:128px}.gm .side{width:100%}.gc .gmsg>.av,.gc .same .gap{width:30px;height:30px}}`;document.head.append(css);
+@media(max-width:600px){.gc aside{width:128px}.gm .side{width:100%}.gc .gmsg>.av,.gc .same .gap{width:30px;height:30px}}`;css.textContent+=`.gc aside button.vc{width:calc(100% - 30px);margin-left:30px;font-size:13px;padding:5px 8px}.gc aside button.vc.live{background:#248046;color:#fff}.gc aside .who{margin-left:48px;font-size:12px;color:#949ba4}`;css.textContent+=`.tools button{background:none;border:0;color:inherit;opacity:.7;font-size:12px;padding:2px 6px;cursor:pointer}`;document.head.append(css);
 window.nm=n=>users()[n]?.name||n;
+// Edit and Delete on your own messages. ref is a Firestore doc; without one, a direct message is changed.
+let openMsg;
+window.msgTools=(node,x,ref,redraw)=>{const key=x.id||x.t,box=el('span',node);box.className='tools';
+ const save=async text=>{try{const online=window.EYE_FIREBASE||ref,doc=ref||(online&&firebase.firestore().doc('messages/'+x.id));
+   if(online)await(text===null?doc.delete():doc.update({text,edited:true}));
+   else{const all=J('eyeMsgs',[]),same=m=>m.t===x.t&&m.from===x.from&&m.to===x.to;W('eyeMsgs',text===null?all.filter(m=>!same(m)):all.map(m=>same(m)?{...m,text,edited:true}:m));redraw()}
+  }catch(e){notify('Could not change it. Publish the new Firebase rules.')}};
+ const b=(label,f)=>{btn(box,label,e=>{}).onclick=e=>{e.stopPropagation();f()}};
+ const show=()=>{box.textContent='';if(openMsg!==key)return b('⋯',()=>{openMsg=key;show()});
+  if(!x.img)b('Edit',()=>{const t=(prompt('Edit message',x.text)||'').trim().slice(0,1000);openMsg=null;show();if(t&&t!==x.text)save(t)});
+  b('Delete',()=>{if(confirm('Delete this message for everyone?'))save(null)});b('✕',()=>{openMsg=null;show()})};
+ if(x.edited){const s=el('small',node,' (edited)');s.style.cssText='display:inline;opacity:.6'}
+ node.append(box);show()};
 const orig=APPS.messages.mount;
 let call=null;
 const db=()=>firebase.firestore();
@@ -37,7 +50,8 @@ async function join(ref,redraw){await leave();let mic;try{
  for(const n of here){const pc=peer(n);await pc.setLocalDescription(await pc.createOffer());send(n,pc)}
  redraw()}catch(e){mic?.getTracks().forEach(t=>t.stop());await leave();notify('Could not join voice. Allow the microphone and check the new rules.')}}
 function groups(m){
- const channels=['general','bugs','ideas'].map(n=>({id:n,name:n}));let chats=[],sel={k:'channels',id:'general'},open_=true,posts=[],voice=[],offs=[],live=[];
+ const channels=['general','bugs','ideas'].map(n=>({id:n,name:n}));let chats=[],sel={k:'channels',id:'general'},open_=true,posts=[],offs=[],live=[];const rooms={},roomOffs={};
+ const inVoice=id=>(rooms[id]||[]).filter(v=>Date.now()-v.t<40000).map(v=>v.id);
  const state=id=>(P.ch||{})[id];
  const setState=(id,v)=>{P.ch={...P.ch,[id]:v};apply();draw()};
  const fail=()=>notify('Group Channel needs the new Firebase rules');
@@ -45,16 +59,19 @@ function groups(m){
  const f=el('form',main),input=el('input',f);input.maxLength=1000;input.placeholder='Message';el('button',f,'Send');
  const ref=()=>db().collection(sel.k).doc(sel.id);
  f.onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text)return;input.value='';ref().collection('posts').add({from:ME,text,t:Date.now()}).catch(fail)};
- const pick=(k,id)=>{sel={k,id};posts=[];voice=[];live.forEach(u=>u());
-  live=[ref().collection('posts').orderBy('t','desc').limit(60).onSnapshot(q=>{posts=q.docs.map(d=>d.data()).reverse();draw()},fail)];
-  if(k==='chats')live.push(ref().collection('voice').onSnapshot(q=>{voice=q.docs.filter(d=>Date.now()-d.data().t<40000).map(d=>d.id);draw()},fail));draw()};
+ const pick=(k,id)=>{sel={k,id};posts=[];live.forEach(u=>u());
+  live=[ref().collection('posts').orderBy('t','desc').limit(60).onSnapshot(q=>{posts=q.docs.map(d=>({...d.data(),id:d.id})).reverse();draw()},fail)];
+  draw()};
  const texted=()=>[...new Set(msgs().map(x=>x.from===ME?x.to:x.from))];
  const ask=(q)=>(prompt(q)||'').trim().slice(0,30);
- function draw(){if(!m.isConnected)return;side.textContent='';head.textContent='';
+ function draw(){if(!m.isConnected)return;const stick=log.scrollHeight-log.scrollTop-log.clientHeight<60,at=log.scrollTop;side.textContent='';head.textContent='';
   el('h3',side,'EyePhone');el('small',side,'CHANNELS');
   const chatList=()=>{
   btn(side,(open_?'▾':'▸')+' Chats',()=>{open_=!open_;draw()}).className='sub';
-  if(open_){for(const c of chats){btn(side,'💬 '+c.name,()=>pick('chats',c.id)).className=sel.id===c.id?'sub on':'sub';if(sel.id===c.id||call?.id===c.id)btn(side,'🔊 Voice'+(sel.id===c.id?` ${voice.length}/7`:''),()=>join(db().collection('chats').doc(c.id),draw)).className='sub'}
+  if(open_){for(const c of chats){btn(side,'💬 '+c.name,()=>pick('chats',c.id)).className=sel.id===c.id?'sub on':'sub';
+    const who=inVoice(c.id),mine=call?.id===c.id;
+    btn(side,'🔊 '+c.name+' voice '+who.length+'/7'+(mine?' (tap to leave)':''),()=>{if(call?.id===c.id)return leave();pick('chats',c.id);join(db().collection('chats').doc(c.id),draw)}).className=mine?'vc live':'vc';
+    for(const n of who)el('div',side,nm(n)).className='who'}
    btn(side,'+ Chat',()=>{const name=ask('Chat name');if(name)db().collection('chats').add({name,by:ME,members:[ME]}).then(r=>pick('chats',r.id),fail)}).className='sub'}
   };
   for(const c of channels){if(state(c.id)!=='off'){btn(side,'# '+c.name+(state(c.id)==='mute'?' 🔕':''),()=>pick('channels',c.id)).className=sel.id===c.id?'on':''}if(c.id==='general')chatList()}
@@ -65,15 +82,17 @@ function groups(m){
   else if(chat){el('small',head,chat.members.map(nm).join(', '));
    btn(head,'+ Add',()=>{const list=texted().filter(n=>!chat.members.includes(n));if(!list.length)return notify('Text someone first, then add them');const who=ask('Add who? '+list.join(', ')).toLowerCase();if(list.includes(who))ref().update({members:[...chat.members,who]}).catch(fail)});
    btn(head,call?.id===chat.id?'Leave voice':'Join voice',()=>call?.id===chat.id?leave():join(ref(),draw))}
-  f.hidden=!sel.id;log.textContent='';if(voice.length)el('p',log,'🔊 In voice: '+voice.map(nm).join(', '));
+  f.hidden=!sel.id;log.textContent='';const voice=sel.k==='chats'?inVoice(sel.id):[];if(voice.length)el('p',log,'🔊 In voice: '+voice.map(nm).join(', '));
   if(!posts.length&&sel.id){const hi=el('div',log);hi.className='hi';el('h2',hi,'Welcome to '+(chat?chat.name:'#'+sel.id));el('p',hi,chat?'Only people in this chat can see it.':'This is the start of the channel.')}
   let last;for(const p of posts){if(blocked(ME,p.from))continue;const same=last&&last.from===p.from&&p.t-last.t<3e5;last=p;const r=el('div',log);r.className='gmsg'+(same?' same':'');
-   if(same)el('span',r).className='gap';else avatar(r,p.from);const body=el('div',r);if(!same){const n=el('b',body,nm(p.from));n.style.color=`hsl(${[...p.from].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360},75%,72%)`;el('time',body,new Date(p.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}el('p',body,p.text)}
-  log.scrollTop=log.scrollHeight}
+   if(same)el('span',r).className='gap';else avatar(r,p.from);const body=el('div',r);if(!same){const n=el('b',body,nm(p.from));n.style.color=`hsl(${[...p.from].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360},75%,72%)`;el('time',body,new Date(p.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}const line=el('p',body,p.text);if(p.from===ME)msgTools(line,p,ref().collection('posts').doc(p.id))}
+  log.scrollTop=stick?log.scrollHeight:at}
  if(!window.firebase?.firestore){el('p',head,'Sign in online to use Group Channel');f.hidden=true;return}
- offs=[db().collection('chats').where('members','array-contains',ME).onSnapshot(q=>{chats=q.docs.map(d=>({...d.data(),id:d.id}));draw()},fail)];
+ offs=[db().collection('chats').where('members','array-contains',ME).onSnapshot(q=>{chats=q.docs.map(d=>({...d.data(),id:d.id}));
+   for(const c of chats)roomOffs[c.id]||=db().collection('chats').doc(c.id).collection('voice').onSnapshot(v=>{rooms[c.id]=v.docs.map(d=>({id:d.id,t:d.data().t}));draw()},fail);
+   draw()},fail)];
  pick('channels','general');
- m.stop=()=>{offs.concat(live).forEach(u=>u());leave()}}
+ m.stop=()=>{offs.concat(live,Object.values(roomOffs)).forEach(u=>u());leave()}}
 APPS.messages.mount=m=>{m.className='full';const w=el('div',m);w.className='gm';const nav=el('nav',w),body=el('div',w);body.className='body';let gbox,inner;
  const show=g=>{gbox?.stop?.();body.textContent='';[...nav.children].forEach((b,i)=>b.className=i==g?'on':'');const d=el('div',body);d.style.height='100%';if(g){gbox=d;inner=null;groups(d)}else{gbox=null;inner=d;orig(d);d.classList.add('win-chat')}};
  btn(nav,'Messages',()=>show(0));btn(nav,'Group Channel',()=>show(1));
