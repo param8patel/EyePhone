@@ -4,7 +4,7 @@ const css=document.createElement('style');css.textContent=`.gm{display:flex;flex
 .gm>.body{flex:1;min-height:0;overflow:hidden;position:relative}.gc{display:flex;height:100%;background:#313338;color:#eee}.gc aside{width:190px;flex:none;overflow:auto;background:#2b2d31;padding:6px}
 .gc aside button{display:block;width:100%;text-align:left;background:none;color:#ccc;border:0;padding:7px}.gc aside .on{background:#404249;color:#fff}.gc aside .sub{padding-left:22px;font-size:.9em}
 .gc section{flex:1;display:flex;flex-direction:column;min-width:0}.gc header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-bottom:1px solid #0004}.gc header b{margin-right:auto}
-.gc .log{flex:1;overflow:auto;padding:8px;overflow-wrap:anywhere}.gc .log p{margin:4px 0}.gc form{display:flex;gap:6px;padding:8px}.gc input{flex:1;min-width:0}@media(max-width:600px){.gc aside{width:130px}}`;document.head.append(css);
+.gc header button,.gc form button{background:#5865f2;color:#fff;border:0}.gc .log{flex:1;overflow:auto;padding:8px;overflow-wrap:anywhere}.gc .log p{margin:4px 0}.gc form{display:flex;gap:6px;padding:8px}.gc input{flex:1;min-width:0}@media(max-width:600px){.gc aside{width:130px}}`;document.head.append(css);
 window.nm=n=>users()[n]?.name||n;
 const orig=APPS.messages.mount;
 let call=null;
@@ -23,7 +23,7 @@ async function join(ref,redraw){await leave();let mic;try{
  for(const n of here){const pc=peer(n);await pc.setLocalDescription(await pc.createOffer());send(n,pc)}
  redraw()}catch(e){mic?.getTracks().forEach(t=>t.stop());await leave();notify('Could not join voice. Allow the microphone and check the new rules.')}}
 function groups(m){
- let channels=[],chats=[],sel={k:'channels',id:'general'},open_=true,posts=[],voice=[],offs=[],live=[];
+ const channels=['general','bugs','ideas'].map(n=>({id:n,name:n}));let chats=[],sel={k:'channels',id:'general'},open_=true,posts=[],voice=[],offs=[],live=[];
  const state=id=>(P.ch||{})[id];
  const setState=(id,v)=>{P.ch={...P.ch,[id]:v};apply();draw()};
  const fail=()=>notify('Group Channel needs the new Firebase rules');
@@ -38,14 +38,15 @@ function groups(m){
  const ask=(q)=>(prompt(q)||'').trim().slice(0,30);
  function draw(){if(!m.isConnected)return;side.textContent='';head.textContent='';
   el('small',side,'CHANNELS');
-  for(const c of[{id:'general',name:'general'},...channels.filter(c=>c.id!=='general')]){if(state(c.id)==='off')continue;btn(side,'# '+c.name+(state(c.id)==='mute'?' 🔕':''),()=>pick('channels',c.id)).className=sel.id===c.id?'on':''}
-  btn(side,'+ Channel',()=>{const name=ask('Channel name');if(name)db().collection('channels').add({name,by:ME}).then(r=>pick('channels',r.id),fail)});
-  if(channels.some(c=>state(c.id)==='off')||state('general')==='off')btn(side,'Show disabled',()=>{P.ch={};apply();draw()});
-  btn(side,(open_?'▾':'▸')+' CHATS',()=>{open_=!open_;draw()});
-  if(open_){for(const c of chats){btn(side,'💬 '+c.name,()=>pick('chats',c.id)).className=sel.id===c.id?'on':'';if(sel.id===c.id||call?.id===c.id)btn(side,'🔊 Voice'+(sel.id===c.id?` ${voice.length}/7`:''),()=>join(db().collection('chats').doc(c.id),draw)).className='sub'}
-   btn(side,'+ Chat',()=>{const name=ask('Chat name');if(name)db().collection('chats').add({name,by:ME,members:[ME]}).then(r=>pick('chats',r.id),fail)})}
+  const chatList=()=>{
+  btn(side,(open_?'▾':'▸')+' Chats',()=>{open_=!open_;draw()}).className='sub';
+  if(open_){for(const c of chats){btn(side,'💬 '+c.name,()=>pick('chats',c.id)).className=sel.id===c.id?'sub on':'sub';if(sel.id===c.id||call?.id===c.id)btn(side,'🔊 Voice'+(sel.id===c.id?` ${voice.length}/7`:''),()=>join(db().collection('chats').doc(c.id),draw)).className='sub'}
+   btn(side,'+ Chat',()=>{const name=ask('Chat name');if(name)db().collection('chats').add({name,by:ME,members:[ME]}).then(r=>pick('chats',r.id),fail)}).className='sub'}
+  };
+  for(const c of channels){if(state(c.id)!=='off'){btn(side,'# '+c.name+(state(c.id)==='mute'?' 🔕':''),()=>pick('channels',c.id)).className=sel.id===c.id?'on':''}if(c.id==='general')chatList()}
+  if(channels.some(c=>state(c.id)==='off'))btn(side,'Show disabled',()=>{P.ch={};apply();draw()});
   const chat=chats.find(c=>c.id===sel.id),ch=channels.find(c=>c.id===sel.id);
-  el('b',head,chat?'💬 '+chat.name:'# '+(ch?.name||'general'));
+  el('b',head,chat?'💬 '+chat.name:'# '+(ch?.name||sel.id||''));
   if(sel.k==='channels'){btn(head,state(sel.id)==='mute'?'Unmute':'Mute',()=>setState(sel.id,state(sel.id)==='mute'?'':'mute'));btn(head,'Disable',()=>{setState(sel.id,'off');sel={};live.forEach(u=>u());posts=[];draw()})}
   else if(chat){el('small',head,chat.members.map(nm).join(', '));
    btn(head,'+ Add',()=>{const list=texted().filter(n=>!chat.members.includes(n));if(!list.length)return notify('Text someone first, then add them');const who=ask('Add who? '+list.join(', ')).toLowerCase();if(list.includes(who))ref().update({members:[...chat.members,who]}).catch(fail)});
@@ -54,8 +55,7 @@ function groups(m){
   for(const p of posts){if(blocked(ME,p.from))continue;const r=el('p',log);el('b',r,nm(p.from)+': ');r.append(p.text)}
   log.scrollTop=log.scrollHeight}
  if(!window.firebase?.firestore){el('p',head,'Sign in online to use Group Channel');f.hidden=true;return}
- offs=[db().collection('channels').onSnapshot(q=>{channels=q.docs.map(d=>({...d.data(),id:d.id}));draw()},fail),
-  db().collection('chats').where('members','array-contains',ME).onSnapshot(q=>{chats=q.docs.map(d=>({...d.data(),id:d.id}));draw()},fail)];
+ offs=[db().collection('chats').where('members','array-contains',ME).onSnapshot(q=>{chats=q.docs.map(d=>({...d.data(),id:d.id}));draw()},fail)];
  pick('channels','general');
  m.stop=()=>{offs.concat(live).forEach(u=>u());leave()}}
 APPS.messages.mount=m=>{m.className='full';const w=el('div',m);w.className='gm';const nav=el('nav',w),body=el('div',w);body.className='body';let gbox,inner;
