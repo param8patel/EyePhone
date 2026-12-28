@@ -162,7 +162,7 @@ for(const b of $('pad').children){const k=b.dataset.k;let at=null;
  b.onpointerup=b.onpointercancel=()=>{if(!at)return;at=null;up(k);if(k==='k')aim=null}}
 const cv=R.domElement,ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
 const stick=()=>{$('stick').hidden=!drag;if(!drag)return;$('stick').style.left=drag[0]+'px';$('stick').style.top=drag[1]+'px';$('stick').firstChild.style.transform=`translate(${dir.x*30}px,${dir.z*30}px)`};
-cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];if(e.button===0)down('k')}else if(!drag){drag=[e.clientX,e.clientY,e.pointerId];stick()}};
+cv.onpointerdown=e=>{e.preventDefault();window.focus();cv.setPointerCapture(e.pointerId);if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];if(e.button===0)down('k')}else if(!drag){drag=[e.clientX,e.clientY,e.pointerId];stick()}};
 cv.onpointermove=e=>{if(e.pointerType==='mouse')mouse=[e.clientX,e.clientY];else if(drag&&e.pointerId===drag[2]){dir={x:Math.max(-1,Math.min(1,(e.clientX-drag[0])/45)),z:Math.max(-1,Math.min(1,(e.clientY-drag[1])/45))};stick()}};
 cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerType==='mouse')up('k');else if(drag&&e.pointerId===drag[2]){drag=null;dir={x:0,z:0};stick()}};
 cv.oncontextmenu=$('pad').oncontextmenu=e=>e.preventDefault();
@@ -197,7 +197,7 @@ async function online(create){sound();try{const fb=window.parent.firebase,u=fb.a
  me=d=>db.collection('players').doc(u.uid).set(clean({...d,uid:u.uid,name:u.email.split('@')[0].slice(0,24),kit:pick('kit'),at:Date.now()}));
  team=create?0:1;cur=null;seen=0;n=0;queue=null;shots=[0,0];poss=[0,0];await me({});
  unsub=db.collection('players').onSnapshot(q=>{const o=q.docs.map(d=>d.data()).filter(d=>d.uid!==u.uid&&Date.now()-d.at<30000).sort((a,b)=>b.at-a.at)[0];if(!o)return;clubs[1-team]=+o.kit||0;clubs[team]=pick('kit');
-  if(!team){if(mode==='wait'){mode='host';reset();ko=3;score=[0,0];time=240;$('menu').hidden=true}if(o.in)remote=o.in;if(o.q&&o.q.n!==seen){seen=o.q.n;act(P[ctl[1]],o.q)}}else if(o.s)cur=o.s});
+  if(!team){if(mode==='wait'){window.focus();document.activeElement?.blur();mode='host';reset();ko=3;score=[0,0];time=240;$('menu').hidden=true}if(o.in)remote=o.in;if(o.q&&o.q.n!==seen){seen=o.q.n;act(P[ctl[1]],o.q)}}else if(o.s)cur=o.s});
  if(create){mode='wait';$('msg').textContent='Room '+code+'. Waiting for your friend…'}else{mode='guest';$('menu').hidden=true}
 }catch(e){console.error(e);$('msg').textContent='Could not connect. Open this inside EyePhone while signed in.'}}
 $('make').onclick=()=>online(true);$('join').onclick=()=>online(false);
