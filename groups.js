@@ -19,7 +19,7 @@ const css=document.createElement('style');css.textContent=`.gm{display:flex;flex
 .gc .hi{margin:24px 8px}.gc .hi h2{color:#fff;margin:0;font-size:26px}
 .gc form{padding:0 16px 14px}.gc form input{background:#383a40;border:0;border-radius:10px;color:#fff;padding:12px 16px}.gc form button{border-radius:10px;padding:0 18px}
 @media(max-width:600px){.gc aside{width:128px}.gm .side{width:100%}.gc .gmsg>.av,.gc .same .gap{width:30px;height:30px}}`;css.textContent+=`.gc aside button.vc{width:calc(100% - 30px);margin-left:30px;font-size:13px;padding:5px 8px}.gc aside button.vc.live{background:#248046;color:#fff}.gc aside .who{margin-left:48px;font-size:12px;color:#949ba4}`;css.textContent+=`.tools button{background:none;border:0;color:inherit;opacity:.7;font-size:12px;padding:2px 6px;cursor:pointer}`;document.head.append(css);
-window.nm=n=>users()[n]?.name||n;
+window.nm=n=>(window.lookUp?.(n),users()[n]?.name||n);
 // Edit and Delete on your own messages. ref is a Firestore doc; without one, a direct message is changed.
 let openMsg;
 window.msgTools=(node,x,ref,redraw)=>{const key=x.id||x.t,box=el('span',node);box.className='tools';
@@ -91,11 +91,11 @@ function groups(m){
  offs=[db().collection('chats').where('members','array-contains',ME).onSnapshot(q=>{chats=q.docs.map(d=>({...d.data(),id:d.id}));
    for(const c of chats)roomOffs[c.id]||=db().collection('chats').doc(c.id).collection('voice').onSnapshot(v=>{rooms[c.id]=v.docs.map(d=>({id:d.id,t:d.data().t}));draw()},fail);
    draw()},fail)];
- pick('channels','general');
+ pick('channels','general');m.redraw=draw;
  m.stop=()=>{offs.concat(live,Object.values(roomOffs)).forEach(u=>u());leave()}}
 APPS.messages.mount=m=>{m.className='full';const w=el('div',m);w.className='gm';const nav=el('nav',w),body=el('div',w);body.className='body';let gbox,inner;
  const show=g=>{gbox?.stop?.();body.textContent='';[...nav.children].forEach((b,i)=>b.className=i==g?'on':'');const d=el('div',body);d.style.height='100%';if(g){gbox=d;inner=null;groups(d)}else{gbox=null;inner=d;orig(d);d.classList.add('win-chat')}};
  btn(nav,'Messages',()=>show(0));btn(nav,'Group Channel',()=>show(1));
- m.redraw=()=>inner?.redraw?.();
+ m.redraw=()=>(gbox||inner)?.redraw?.();
  const watch=setInterval(()=>{if(!m.isConnected){clearInterval(watch);gbox?.stop?.()}},2000);show(0)};
 })();

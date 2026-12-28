@@ -1,7 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    function me() { return request.auth.token.email.split('@')[0]; }
+    // Only accounts made by EyePhone count; anyone else gets a name that matches nobody.
+    function ok() { return request.auth != null && request.auth.token.email.matches('.*@eyephone[.]example'); }
+    function me() { return ok() ? request.auth.token.email.split('@')[0] : '!' + request.auth.uid; }
     match /eyeDriveRooms/{roomCode} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.resource.data.host == request.auth.uid;
@@ -15,21 +17,24 @@ service cloud.firestore {
       }
     }
     match /channels/{c} {
-      allow read: if request.auth != null;
+      allow read: if ok();
       allow create: if false;
       match /posts/{p} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null && request.resource.data.from == me() && request.resource.data.text.size() <= 1000;
-        allow delete: if request.auth != null && resource.data.from == me();
-        allow update: if request.auth != null && resource.data.from == me()
+        allow read: if ok();
+        allow create: if ok() && request.resource.data.from == me() && request.resource.data.text.size() <= 1000;
+        allow delete: if ok() && resource.data.from == me();
+        allow update: if ok() && resource.data.from == me()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited'])
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
       }
     }
     match /chats/{c} {
       function member() { return me() in get(/databases/$(db)/documents/chats/$(c)).data.members; }
-      allow read, update: if request.auth != null && me() in resource.data.members;
-      allow create: if request.auth != null && me() in request.resource.data.members;
+      allow read: if ok() && me() in resource.data.members;
+      allow update: if ok() && me() in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members.hasAll(resource.data.members);
+      allow create: if ok() && me() in request.resource.data.members;
       match /posts/{p} {
         allow read: if member();
         allow create: if member() && request.resource.data.from == me() && request.resource.data.text.size() <= 1000;
@@ -44,21 +49,25 @@ service cloud.firestore {
         allow read, delete: if member() && resource.data.to == me();
       }
     }
-    match /users/{n} { allow read: if request.auth != null; allow write: if request.auth != null && me() == n; }
-    match /prefs/{n} { allow read, write: if request.auth != null && me() == n; }
-    match /blocks/{n} { allow read, write: if request.auth != null && me() == n; }
+    match /users/{n} { allow get: if ok(); allow write: if ok() && me() == n; }
+    match /users/{n}/files/{f} {
+      allow read, write: if ok() && me() == n;
+      match /parts/{i} { allow read, write: if ok() && me() == n; }
+    }
+    match /prefs/{n} { allow read, write: if ok() && me() == n; }
+    match /blocks/{n} { allow read, write: if ok() && me() == n; }
     match /messages/{id} {
-      allow read: if request.auth != null && me() in resource.data.members;
-      allow create: if request.auth != null && request.resource.data.from == me()
+      allow read: if ok() && me() in resource.data.members;
+      allow create: if ok() && request.resource.data.from == me()
         && request.resource.data.members == [me(), request.resource.data.to]
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000
         && (!('img' in request.resource.data) || (request.resource.data.img is string && request.resource.data.img.size() <= 250000))
         && (!exists(/databases/$(db)/documents/blocks/$(request.resource.data.to))
           || !(me() in get(/databases/$(db)/documents/blocks/$(request.resource.data.to)).data.list));
-      allow update: if request.auth != null && resource.data.to == me()
+      allow update: if ok() && resource.data.to == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
-      allow delete: if request.auth != null && resource.data.from == me();
-      allow update: if request.auth != null && resource.data.from == me()
+      allow delete: if ok() && resource.data.from == me();
+      allow update: if ok() && resource.data.from == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited'])
           && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
     }

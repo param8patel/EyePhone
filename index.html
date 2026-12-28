@@ -162,12 +162,12 @@ function messages(m){let peer=null,draft='',q='';m.className='full chat';
  const between=(all,n)=>all.filter(x=>(x.from==ME&&x.to==n)||(x.from==n&&x.to==ME)),time=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),day=t=>new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
  const draw=()=>{const was=document.activeElement,focus=m.contains(was)&&(was.closest('.compose')?'.compose input':was.closest('.side')?'.side input':null);
  if(peer&&!m.closest('.min')){const all=msgs();let ch=0;all.forEach(x=>{if(x.from==peer&&x.to==ME&&!x.read){x.read=1;ch=1}});if(ch)W('eyeMsgs',all)}
- m.textContent='';const box=el('div',m);box.className='panes'+(peer?' open':'');const side=el('div',box);side.className='side';const s=field(side,'Search or enter a username');s.type='search';s.value=q;const list=el('div',side);
+ m.textContent='';const box=el('div',m);box.className='panes'+(peer?' open':'');const side=el('div',box);side.className='side';const s=field(side,'Search chats or type a full username');s.type='search';s.value=q;const list=el('div',side);
  const fill=()=>{list.textContent='';const all=msgs(),last=n=>between(all,n).at(-1);
-  const names=Object.keys(users()).filter(n=>n!==ME&&(q?n.includes(q.toLowerCase()):last(n))).sort((a,b)=>(last(b)?.t||0)-(last(a)?.t||0));
+  const names=[...new Set([...all.map(x=>x.from==ME?x.to:x.from),...Object.keys(users())])].filter(n=>n!==ME&&(q?n===q.toLowerCase()||(last(n)&&n.includes(q.toLowerCase())):last(n))).sort((a,b)=>(last(b)?.t||0)-(last(a)?.t||0));
   names.forEach(n=>{const l=last(n),un=between(all,n).filter(x=>x.to==ME&&!x.read).length,b=btn(list,'',()=>{peer=n;draft='';draw()});b.className='row'+(n==peer?' sel':'')+(un?' new':'');avatar(b,n);const t=el('span',b);el('b',t,window.nm?.(n)||n);el('small',t,l?(P.previews?l.text:'Message'):'Tap to start chatting');el('small',b,l?(day(l.t)==day(Date.now())?time(l.t):day(l.t)):'')});
-  if(!names.length)el('p',list,q?'No user found':'No conversations yet. Search for a username.')};
- s.oninput=()=>{q=s.value.trim();fill()};s.onkeydown=e=>{const n=q.toLowerCase();if(e.key=='Enter'&&n!==ME&&Object.hasOwn(users(),n)){peer=n;q='';draw();m.querySelector('.compose input').focus()}};fill();
+  if(!names.length)el('p',list,q?'No user found':'No conversations yet. Type a friend’s full username.')};
+ s.oninput=()=>{q=s.value.trim();window.lookUp?.(q.toLowerCase());fill()};s.onkeydown=e=>{const n=q.toLowerCase();if(e.key=='Enter'&&n!==ME&&Object.hasOwn(users(),n)){peer=n;q='';draw();m.querySelector('.compose input').focus()}};fill();
  const pane=el('div',box);pane.className='pane';if(!peer){el('p',pane,'Select a conversation').className='empty';if(focus)m.querySelector(focus)?.focus();return}
  const h=el('div',pane);h.className='head';btn(h,'‹',()=>{peer=null;draw()}).className='back';avatar(h,peer);el('b',h,window.nm?.(peer)||peer);
  btn(h,'Report',()=>{W('eyeReports',[...J('eyeReports',[]),{by:ME,about:peer,t:Date.now()}]);notify('Report saved on this device only. No moderator receives it yet.')});
@@ -194,13 +194,13 @@ async function pickPhoto(send){let list;try{list=await photos()}catch(e){return 
  const g=el('div',box);g.className='gal';list.forEach(f=>thumb(g,f,async()=>{o.remove();try{send(await shrink(f.blob))}catch(e){notify('Could not read that photo')}}))}
 function cloud(m){const draw=async()=>{let all;try{all=await mine()}catch(e){m.textContent='Storage is not available in this browser.';return}m.textContent='';
  const list=await photos(),top=el('div',m);top.className='head';el('b',top,'Photos');
- const up=field(top,'Upload photos','file');up.multiple=true;up.accept='image/*';up.onchange=async()=>{for(const f of up.files){if(!f.type.startsWith('image/')){notify(f.name+' is not a photo');continue}if(f.size>5e7){notify(f.name+' is over 50 MB');continue}try{await tx('readwrite',s=>s.put({id:crypto.randomUUID(),owner:ME,folder:'',date:Date.now(),name:f.name,size:f.size,type:f.type,blob:f}))}catch(e){notify('Could not save: storage may be full')}}draw()};
- el('p',m,list.length+' photos · '+size(list.reduce((n,f)=>n+f.size,0))+' · stored on this device only');
+ const up=field(top,'Upload files','file');up.multiple=true;up.onchange=async()=>{for(const f of up.files){if(f.size>5e7){notify(f.name+' is over 50 MB');continue}try{await tx('readwrite',s=>s.put({id:crypto.randomUUID(),owner:ME,folder:'',date:Date.now(),name:f.name,size:f.size,type:f.type,blob:f}))}catch(e){notify('Could not save: storage may be full')}}draw();window.cloudSync?.()};
+ el('p',m,list.length+' photos · '+size(list.reduce((n,f)=>n+f.size,0))+(window.EYE_FIREBASE?' · synced to your account (files over 20 MB stay on this device)':' · stored on this device only'));
  const g=el('div',m);g.className='gal';if(!list.length)el('p',m,'Upload a photo to start your gallery.');
  const show=k=>{const f=list[k],o=overlay('view'),u=URL.createObjectURL(f.blob),close=()=>{o.remove();URL.revokeObjectURL(u)};el('img',o).src=u;const bar=el('div',o);
-  btn(bar,'‹',()=>{close();show((k+list.length-1)%list.length)});btn(bar,'Download',()=>save(f));sure(bar,'Delete',async()=>{await tx('readwrite',s=>s.delete(f.id));close();draw()});btn(bar,'Close',close);btn(bar,'›',()=>{close();show((k+1)%list.length)})};
- list.forEach((f,k)=>thumb(g,f,()=>show(k)));
- const other=all.filter(f=>!f.dir&&!f.type?.startsWith('image/'));if(other.length){el('h3',m,'Other files');other.forEach(f=>{const r=el('div',m);r.className='file';el('span',r,f.name);btn(r,'Download',()=>save(f));sure(r,'Delete',async()=>{await tx('readwrite',s=>s.delete(f.id));draw()})})}};draw()}
+  btn(bar,'‹',()=>{close();show((k+list.length-1)%list.length)});btn(bar,'Download',()=>save(f));sure(bar,'Delete',async()=>{await tx('readwrite',s=>s.delete(f.id));window.cloudDel?.(f.id);close();draw()});btn(bar,'Close',close);btn(bar,'›',()=>{close();show((k+1)%list.length)})};
+ list.forEach((f,k)=>thumb(g,f,()=>show(k)));m.redraw=draw;
+ const other=all.filter(f=>!f.dir&&!f.type?.startsWith('image/'));if(other.length){el('h3',m,'Other files');other.forEach(f=>{const r=el('div',m);r.className='file';el('span',r,f.name);btn(r,'Download',()=>save(f));sure(r,'Delete',async()=>{await tx('readwrite',s=>s.delete(f.id));window.cloudDel?.(f.id);draw()})})}};draw()}
 function settings(m){const page=name=>{m.textContent='';if(!name){const who=el('div',m);who.className='group';tag(btn(who,ME,()=>page('Account')),'eye');const g=el('div',m);g.className='group';
    for(const[n,i]of[['Appearance','wall'],['App order','apps'],['Display','sun'],['Notifications','bell'],['Sounds','status'],['Privacy & Security','eye'],['Storage','apps'],['About','home']])tag(btn(g,n,()=>page(n)),i);return}
   btn(m,'‹ Settings',()=>page());el('h3',m,name);const g=el('div',m);g.className='group';
@@ -232,4 +232,4 @@ function panel(kind){const p=$('#panel');if(!p.hidden&&p.dataset.k==kind)return 
  else{tag(check(p,'Dark theme','dark'),'moon');const i=el('input',tag(el('label',p,'Brightness'),'sun'));i.type='range';i.min=40;i.max=100;i.value=P.bright;i.oninput=()=>{P.bright=+i.value;apply()};}}
 $('#nb').onclick=()=>panel('n');$('#cb').onclick=()=>panel('c');
 deco($('#cb'),'status','Controls');if(!ME)gate();apply();dock();tick();setInterval(tick,1000);
-</script><script src="config.js?v=8"></script><script src="extras.js?v=8"></script><script src="groups.js?v=13"></script><script src="cloud.js?v=10"></script></html>
+</script><script src="config.js?v=8"></script><script src="extras.js?v=8"></script><script src="groups.js?v=15"></script><script src="cloud.js?v=15"></script></html>
