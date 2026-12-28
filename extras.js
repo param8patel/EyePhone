@@ -13,7 +13,17 @@ Object.assign(walls,{
  Neon:'radial-gradient(circle at 20% 20%,#ec4899aa,#0000 45%),radial-gradient(circle at 80% 75%,#06b6d4aa,#0000 45%),#0b0b16',
  Bubbles:'radial-gradient(circle at 75% 20%,#f59e0b99 0 12%,#0000 13%),radial-gradient(circle at 20% 65%,#38bdf899 0 18%,#0000 19%),#1e1b4b',
  Black:'#000'});
-const custom=()=>(P.customs||[]).filter(u=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(u));
+// full-quality wallpapers, kept in IndexedDB (no 1000px shrink)
+let urls=[],owner=null,ready=false;
+const store=(mode,run)=>new Promise((ok,no)=>{const o=indexedDB.open('eyeWalls',1);o.onupgradeneeded=()=>o.result.createObjectStore('w');o.onerror=()=>no(o.error);
+ o.onsuccess=()=>{const t=o.result.transaction('w',mode),r=run(t.objectStore('w'));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onerror=t.onabort=()=>{o.result.close();no(t.error)}}});
+const saved=()=>store('readonly',s=>s.get(ME)).then(v=>v||[]);
+const show=list=>{urls.forEach(URL.revokeObjectURL);urls=list.map(f=>URL.createObjectURL(f))};
+const old=()=>(P.customs||[]).filter(u=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(u));
+const custom=()=>[...urls,...old()].slice(0,3);
+// only very large pictures are resized, and only down to 5120px
+async function sharp(file){const i=await createImageBitmap(file),k=5120/Math.max(i.width,i.height);if(k>=1&&file.size<2e7)return file;
+ const c=document.createElement('canvas'),f=Math.min(1,k);c.width=i.width*f;c.height=i.height*f;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,'image/jpeg',.95))}
 
 // app order
 const DEFAULT=['settings','cloud','messages','eyegpt','drive','soccer'];
@@ -29,11 +39,11 @@ window.orderPage=(g,redo)=>{const o=order();o.forEach((id,i)=>{const r=el('div',
 window.wallPicker=(g,redo)=>{const box=el('div',g),grid=el('div',box);grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px';
  for(const name in walls){const b=btn(grid,'',()=>{P.wall=name;apply();redo()});b.title=name;b.setAttribute('aria-label',name+' wallpaper');b.style.cssText=`height:110px;background:${walls[name]};border:3px solid ${P.wall===name?'var(--a)':'transparent'}`}
  const up=el('input',el('label',box,'Use my own picture'));up.type='file';up.accept='image/*';
- up.onchange=async()=>{try{const u=await shrink(up.files[0]),list=[u,...custom()].slice(0,3);P.customs=list;P.wall='My photo 1';apply();redo()}catch(e){notify('That file is not a picture')}};
- if(custom().length)btn(box,'Remove my pictures',()=>{P.customs=[];P.wall='Horizon';apply();redo()})};
-
-const base=apply;apply=()=>{for(let i=1;i<=3;i++)delete walls['My photo '+i];custom().forEach((u,i)=>walls['My photo '+(i+1)]=`url("${u}") center/cover`);
- if(!walls[P.wall])P.wall='Horizon';base();layout()};
+ up.onchange=async()=>{try{const list=[await sharp(up.files[0]),...await saved()].slice(0,3);await store('readwrite',s=>s.put(list,ME));show(list);P.wall='My photo 1';apply();redo()}catch(e){notify('Could not save that picture')}};
+ if(custom().length)btn(box,'Remove my pictures',async()=>{await store('readwrite',s=>s.delete(ME));show([]);P.customs=[];P.wall='Horizon';apply();redo()})};
+const base=apply;apply=()=>{if(typeof ME!=='undefined'&&ME&&ME!==owner){owner=ME;ready=false;show([]);saved().then(show,()=>{}).then(()=>{ready=true;apply()})}
+ for(let i=1;i<=3;i++)delete walls['My photo '+i];custom().forEach((u,i)=>walls['My photo '+(i+1)]=`url("${u}") center/cover no-repeat`);
+ if(!walls[P.wall]&&!(!ready&&String(P.wall).startsWith('My photo')))P.wall='Horizon';base();layout()};
 
 // EyeGPT: Google Gemini through Firebase AI Logic, so no secret key is in the code
 const GUIDE=`You are EyeGPT, the helper built into eyephone, a phone-style website. Keep answers short, friendly and suitable for all ages. When asked how to do something on eyephone, give short numbered steps using only the facts below. If the facts don't cover it, say you're not sure instead of guessing. You can't tap or change anything yourself.
