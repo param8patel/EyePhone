@@ -19,7 +19,7 @@ auth.onAuthStateChanged(user=>{if(!user||user.email!==mail(signedIn))return sign
  fs.doc('prefs/'+ME).get().then(d=>{if(d.exists){Object.assign(P,d.data());apply()}
   let t;const base=apply;apply=()=>{base();clearTimeout(t);t=setTimeout(()=>fs.doc('prefs/'+ME).set({...P}).catch(fail),600)}},fail);
  W=(k,v)=>{if(k=='eyeMsgs'){const old=new Map(J(k,[]).map(x=>[x.id,x]));v.forEach(x=>{if(!x.id){const ref=fs.collection('messages').doc();x.id=ref.id;ref.set({from:x.from,to:x.to,text:x.text,t:x.t,...(x.img&&{img:x.img}),read:0,members:[x.from,x.to]}).catch(()=>notify('Message not delivered'))}else if(x.read&&!old.get(x.id)?.read)fs.doc('messages/'+x.id).update({read:1}).catch(fail)})}
-  if(k=='eyeUsers'&&v[ME]?.photo)fs.doc('users/'+ME).set({photo:v[ME].photo}).catch(fail);
+  if(k=='eyeUsers'&&v[ME])fs.doc('users/'+ME).set({photo:v[ME].photo||'',...(v[ME].name&&{name:v[ME].name})},{merge:true}).catch(fail);
   if(k=='eyeBlocks')fs.doc('blocks/'+ME).set({list:v[ME]||[]}).catch(fail);
   local(k,v)};
 });

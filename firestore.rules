@@ -14,6 +14,28 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == playerId;
       }
     }
+    match /channels/{c} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.by == me();
+      match /posts/{p} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.resource.data.from == me() && request.resource.data.text.size() <= 1000;
+      }
+    }
+    match /chats/{c} {
+      function member() { return me() in get(/databases/$(db)/documents/chats/$(c)).data.members; }
+      allow read, update: if request.auth != null && me() in resource.data.members;
+      allow create: if request.auth != null && me() in request.resource.data.members;
+      match /posts/{p} {
+        allow read: if member();
+        allow create: if member() && request.resource.data.from == me() && request.resource.data.text.size() <= 1000;
+      }
+      match /voice/{v} { allow read: if member(); allow write: if member() && v == me(); }
+      match /signals/{s} {
+        allow create: if member() && request.resource.data.from == me();
+        allow read, delete: if member() && resource.data.to == me();
+      }
+    }
     match /users/{n} { allow read: if request.auth != null; allow write: if request.auth != null && me() == n; }
     match /prefs/{n} { allow read, write: if request.auth != null && me() == n; }
     match /blocks/{n} { allow read, write: if request.auth != null && me() == n; }
