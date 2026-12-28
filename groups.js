@@ -4,7 +4,21 @@ const css=document.createElement('style');css.textContent=`.gm{display:flex;flex
 .gm>.body{flex:1;min-height:0;overflow:hidden;position:relative}.gc{display:flex;height:100%;background:#313338;color:#eee}.gc aside{width:190px;flex:none;overflow:auto;background:#2b2d31;padding:6px}
 .gc aside button{display:block;width:100%;text-align:left;background:none;color:#ccc;border:0;padding:7px}.gc aside .on{background:#404249;color:#fff}.gc aside .sub{padding-left:22px;font-size:.9em}
 .gc section{flex:1;display:flex;flex-direction:column;min-width:0}.gc header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-bottom:1px solid #0004}.gc header b{margin-right:auto}
-.gc header button,.gc form button{background:#5865f2;color:#fff;border:0}.gc .log{flex:1;overflow:auto;padding:8px;overflow-wrap:anywhere}.gc .log p{margin:4px 0}.gc form{display:flex;gap:6px;padding:8px}.gc input{flex:1;min-width:0}@media(max-width:600px){.gc aside{width:130px}}`;document.head.append(css);
+.gc header button,.gc form button{background:#5865f2;color:#fff;border:0}.gc .log{flex:1;overflow:auto;padding:8px;overflow-wrap:anywhere}.gc .log p{margin:4px 0}.gc form{display:flex;gap:6px;padding:8px}.gc input{flex:1;min-width:0}@media(max-width:600px){.gc aside{width:130px}}`;css.textContent+=`
+.gm>nav{gap:4px;margin:8px auto;padding:3px;border-radius:12px;background:#8883;width:min(360px,92%)}.gm>nav button{border:0;border-radius:9px;background:none;font-weight:600;padding:6px}.gm>nav .on{background:linear-gradient(135deg,#2f9bff,#5865f2);box-shadow:0 2px 8px #0004}
+.gm .side{width:300px;background:#8881}.gm .side:before{content:'Messages';font:800 28px system-ui;padding:4px 6px}.gm .side input{border-radius:12px;border:0;background:#8883;padding:9px 12px}
+.gm .row{border-radius:14px;padding:10px 8px;gap:10px}.gm .row:hover{background:#8882}.gm .row.sel{background:linear-gradient(135deg,#0a84ff,#3f6cf6);color:#fff}
+.gm .row .av,.gm .head .av{width:44px;height:44px;border-radius:50%;background:linear-gradient(160deg,#a5b4c8,#6b778c);color:#fff;display:grid;place-items:center;object-fit:cover;font-weight:700}
+.gm .pane>.head{background:#8881;justify-content:center;gap:10px}.gm .head b{margin-right:auto;font-size:17px}.gm .head button{border:0;border-radius:99px;background:#8883;font-size:13px;padding:6px 12px}
+.gm .thread div{padding:9px 14px;max-width:72%;line-height:1.35;animation:up .2s}.gm .thread .me{background:linear-gradient(180deg,#3ba2ff,#0a7cff);color:#fff;border-bottom-right-radius:5px}.gm .thread .them{background:#8883;border-bottom-left-radius:5px}
+.gm .compose input{padding:10px 16px;border:1px solid #8886;background:none}@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.gc{background:#313338;color:#dbdee1}.gc aside{width:230px;padding:0 8px 8px}.gc h3{margin:0 -8px 8px;padding:14px 16px;border-bottom:1px solid #0006;color:#fff;font-size:16px}.gc aside small{display:block;padding:8px;font-size:11px;font-weight:800;letter-spacing:.08em;color:#949ba4}
+.gc aside button{border-radius:8px;font-weight:600;color:#949ba4;margin:2px 0;padding:8px 10px}.gc aside button:hover{background:#35373c;color:#dbdee1}.gc aside button.on{background:#404249;color:#fff}.gc aside .sub{width:calc(100% - 14px);margin-left:14px;padding-left:10px;border-left:2px solid #4e5058;border-radius:0 8px 8px 0}
+.gc header{padding:12px 16px;box-shadow:0 2px 6px #0004}.gc header b{color:#fff;font-size:17px}.gc header small{opacity:.6;width:100%;order:3}.gc header button{border-radius:8px;padding:6px 12px;font-size:13px}
+.gc .gmsg{display:flex;gap:12px;padding:2px 8px;border-radius:6px;margin-top:12px}.gc .gmsg.same{margin-top:0}.gc .gmsg:hover{background:#2e3035}.gc .gmsg>.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:#5865f2;color:#fff;font-weight:700;object-fit:cover}.gc .same .gap{width:40px;flex:none}.gc .gmsg p{margin:2px 0;line-height:1.4}.gc .gmsg time{font-size:11px;color:#949ba4;margin-left:8px}
+.gc .hi{margin:24px 8px}.gc .hi h2{color:#fff;margin:0;font-size:26px}
+.gc form{padding:0 16px 14px}.gc form input{background:#383a40;border:0;border-radius:10px;color:#fff;padding:12px 16px}.gc form button{border-radius:10px;padding:0 18px}
+@media(max-width:600px){.gc aside{width:128px}.gm .side{width:100%}.gc .gmsg>.av,.gc .same .gap{width:30px;height:30px}}`;document.head.append(css);
 window.nm=n=>users()[n]?.name||n;
 const orig=APPS.messages.mount;
 let call=null;
@@ -37,7 +51,7 @@ function groups(m){
  const texted=()=>[...new Set(msgs().map(x=>x.from===ME?x.to:x.from))];
  const ask=(q)=>(prompt(q)||'').trim().slice(0,30);
  function draw(){if(!m.isConnected)return;side.textContent='';head.textContent='';
-  el('small',side,'CHANNELS');
+  el('h3',side,'EyePhone');el('small',side,'CHANNELS');
   const chatList=()=>{
   btn(side,(open_?'▾':'▸')+' Chats',()=>{open_=!open_;draw()}).className='sub';
   if(open_){for(const c of chats){btn(side,'💬 '+c.name,()=>pick('chats',c.id)).className=sel.id===c.id?'sub on':'sub';if(sel.id===c.id||call?.id===c.id)btn(side,'🔊 Voice'+(sel.id===c.id?` ${voice.length}/7`:''),()=>join(db().collection('chats').doc(c.id),draw)).className='sub'}
@@ -52,7 +66,9 @@ function groups(m){
    btn(head,'+ Add',()=>{const list=texted().filter(n=>!chat.members.includes(n));if(!list.length)return notify('Text someone first, then add them');const who=ask('Add who? '+list.join(', ')).toLowerCase();if(list.includes(who))ref().update({members:[...chat.members,who]}).catch(fail)});
    btn(head,call?.id===chat.id?'Leave voice':'Join voice',()=>call?.id===chat.id?leave():join(ref(),draw))}
   f.hidden=!sel.id;log.textContent='';if(voice.length)el('p',log,'🔊 In voice: '+voice.map(nm).join(', '));
-  for(const p of posts){if(blocked(ME,p.from))continue;const r=el('p',log);el('b',r,nm(p.from)+': ');r.append(p.text)}
+  if(!posts.length&&sel.id){const hi=el('div',log);hi.className='hi';el('h2',hi,'Welcome to '+(chat?chat.name:'#'+sel.id));el('p',hi,chat?'Only people in this chat can see it.':'This is the start of the channel.')}
+  let last;for(const p of posts){if(blocked(ME,p.from))continue;const same=last&&last.from===p.from&&p.t-last.t<3e5;last=p;const r=el('div',log);r.className='gmsg'+(same?' same':'');
+   if(same)el('span',r).className='gap';else avatar(r,p.from);const body=el('div',r);if(!same){const n=el('b',body,nm(p.from));n.style.color=`hsl(${[...p.from].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360},75%,72%)`;el('time',body,new Date(p.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}el('p',body,p.text)}
   log.scrollTop=log.scrollHeight}
  if(!window.firebase?.firestore){el('p',head,'Sign in online to use Group Channel');f.hidden=true;return}
  offs=[db().collection('chats').where('members','array-contains',ME).onSnapshot(q=>{chats=q.docs.map(d=>({...d.data(),id:d.id}));draw()},fail)];
