@@ -110,7 +110,7 @@ const APPS={
  settings:{name:'EyeSettings',cls:'set',icon:svg('settings'),mount(m){tag(check(m,'Dark theme','dark'),'moon');tag(opt(m,'Wallpaper','wall',Object.keys(walls)),'wall');const c=el('input',tag(el('label',m,'Accent color'),'drop'));c.type='color';c.value=P.accent;c.oninput=()=>{P.accent=c.value;apply()};tag(check(m,'Notifications','notes'),'bell')}}};
 function focusWin(w){w.style.zIndex=++z}
 function minimize(id){const a=open[id];if(!a||a.w.classList.contains('min'))return;APPS[id].pause?.(a.m);leave(a.w,()=>{if(a.w.classList.contains('out')||calm()){a.w.classList.add('min');a.w.classList.remove('out')}})}
-function launch(id){$('#panel').hidden=true;const A=APPS[id];let a=open[id];if(a){a.w.classList.remove('min','out');a.m.redraw?.();return focusWin(a.w)}
+function launch(id){if(!has(id))return APPS.store&&id!=='store'?launch('store'):0;$('#panel').hidden=true;const A=APPS[id];let a=open[id];if(a){a.w.classList.remove('min','out');a.m.redraw?.();return focusWin(a.w)}
  const w=el('section',document.body);w.className='win'+(mode()!='desk'||innerWidth<1100?' max':'');w.style.cssText='left:'+(60+z%5*24)+'px;top:'+(60+z%5*20)+'px;width:min(900px,85vw);height:min(600px,72vh)';
  const h=el('header',w);tag(el('b',h,A.name),{drive:'drive',settings:'settings',messages:'msg',cloud:'cloud',soccer:'soccer'}[id]||'eye');const m=el('main',w);
  const side=c=>morph(w,()=>{w.classList.add('max');w.classList.remove('left','right');w.classList.add(c)});
@@ -124,10 +124,11 @@ addEventListener('blur',()=>setTimeout(()=>{const w=document.activeElement?.clos
 const mode=()=>matchMedia('(pointer:fine)').matches&&innerWidth>=700?'desk':innerWidth>=700&&innerHeight>=600?'tab':'phone';
 function icon(p,id,cls){const i=el('i',p);i.className=cls+' '+APPS[id].cls;i.innerHTML=APPS[id].icon;return i}
 let recent=[];
+const has=id=>!!APPS[id]&&(!APPS[id].get||(P.apps||[]).includes(id));
 const goHome=()=>{shut();closeMenu();Object.keys(open).forEach(minimize)},closeMenu=()=>{const m=$('#menu');if(m){m.id='';m.className='menu';leave(m,()=>m.remove())}},shut=()=>{const p=$('#panel');if(!p.hidden)leave(p,()=>{p.hidden=true;p.classList.remove('out')})};
 function menu(x,y){closeMenu();const m=el('div',document.body);m.id='menu';m.className='menu';m.style.left=Math.max(4,Math.min(x,innerWidth-236))+'px';m.style.top=Math.max(34,Math.min(y,innerHeight-240))+'px';return m}
 function item(m,t,f,n='eye'){return tag(btn(m,t,()=>{closeMenu();f()}),n)}
-function launcher(){const m=menu(8,innerHeight),q=el('input',m),list=el('div',m);q.placeholder='Search apps';const draw=()=>{list.textContent='';const ids=[...new Set([...recent,...Object.keys(APPS)])].filter(i=>APPS[i].name.toLowerCase().includes(q.value.toLowerCase()));ids.forEach(i=>item(list,APPS[i].name+(recent.includes(i)?' (recent)':''),()=>launch(i),i));if(!ids.length)el('p',list,'No apps found')};q.oninput=draw;draw();q.focus()}
+function launcher(){const m=menu(8,innerHeight),q=el('input',m),list=el('div',m);q.placeholder='Search apps';const draw=()=>{list.textContent='';const ids=[...new Set([...recent,...Object.keys(APPS)])].filter(i=>has(i)&&APPS[i].name.toLowerCase().includes(q.value.toLowerCase()));ids.forEach(i=>item(list,APPS[i].name+(recent.includes(i)?' (recent)':''),()=>launch(i),i));if(!ids.length)el('p',list,'No apps found')};q.oninput=draw;draw();q.focus()}
 function switcher(){const m=menu(innerWidth/2-110,innerHeight),ids=Object.keys(open);if(!ids.length)el('p',m,'No open apps');ids.forEach(i=>{item(m,APPS[i].name,()=>launch(i),i);item(m,'Close '+APPS[i].name,()=>close(i),'close')})}
 const calm=()=>P.still||matchMedia('(prefers-reduced-motion:reduce)').matches;
 function leave(e,f){if(!e)return;if(calm())return f();e.classList.add('out');setTimeout(f,200)}
@@ -136,7 +137,7 @@ let tapX=innerWidth/2,tapY=innerHeight/2;addEventListener('pointerdown',e=>{tapX
 function morph(w,change){const a=w.getBoundingClientRect();change();const b=w.getBoundingClientRect();if(!calm())w.animate([{transformOrigin:'0 0',transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}
 function dockApp(d,id){const x=btn(d,'',()=>{const a=open[id];a&&!a.w.classList.contains('min')&&!a.w.classList.contains('out')?close(id):launch(id)});x.title=APPS[id].name;x.setAttribute('aria-label',APPS[id].name);if(open[id])x.className='on';icon(x,id,'ic')}
 function dock(){const d=$('#dock'),k=mode();document.body.classList.remove('desk','tab','phone');document.body.classList.add(k);d.textContent='';
- if(k=='desk'){tag(btn(d,'eyephone',launcher),'eye');for(const id in APPS)dockApp(d,id);
+ if(k=='desk'){tag(btn(d,'eyephone',launcher),'eye');for(const id in APPS)if(has(id))dockApp(d,id);
   const t=el('div',d);t.id='tray';btn(t,'',()=>panel('n')).id='ta';deco(btn(t,'',()=>panel('c')),'status','Controls');el('span',t).id='tc'}
  else{tag(btn(d,'Search',launcher),'search');tag(btn(d,'Home',goHome),'home');tag(btn(d,'Apps',switcher),'apps');for(const id in open)dockApp(d,id)}
  tick();
@@ -216,13 +217,14 @@ function settings(m){const page=name=>{m.textContent='';if(!name){const who=el('
    if(!window.EYE_FIREBASE)sure(g,'Delete account',async()=>{for(const f of await mine())await tx('readwrite',s=>s.delete(f.id));const a=users();delete a[ME];W('eyeUsers',a);W('eyeMsgs',msgs().filter(x=>x.from!=ME&&x.to!=ME));const k=blocks();delete k[ME];W('eyeBlocks',k);localStorage.removeItem('eyeP_'+ME);signOut()})}
   if(name=='Storage'){const p=el('p',g,'Counting…');mine().then(a=>p.textContent=`${a.filter(f=>!f.dir).length} files, ${size(a.reduce((n,f)=>n+f.size,0))}`)}
   if(name=='About')el('p',g,'eyephone 0.2. Accounts, messages and files are stored in this browser and do not sync between devices.')};page()}
-Object.assign(APPS.drive,{name:'EyeDrive'});APPS.settings.mount=settings;
+Object.assign(APPS.drive,{name:'EyeDrive',get:1,about:'Race cars, solo or with friends.'});APPS.settings.mount=settings;
 APPS.soccer={name:'EyeSoccer',cls:'soc',icon:'<svg class="g" viewBox="0 0 24 24"><g style="fill:none;stroke:#d7ff3f;stroke-width:1.6;stroke-linecap:round"><path d="M2 9h5M1.5 13h4M3 17h5"/></g><circle cx="14.5" cy="12" r="7.5" style="fill:#fff;stroke:none"/><path d="M14.5 8.8l3 2.2-1.1 3.5h-3.8l-1.1-3.5z" style="fill:#0b1024;stroke:none"/><path d="M14.5 8.8V4.8M17.5 11l3.8-1.3M16.4 14.5l2.3 3.2M12.6 14.5l-2.3 3.2M11.5 11L7.7 9.7" style="fill:none;stroke:#0b1024;stroke-width:1"/></svg>',mount(m){m.className='full';const f=el('iframe',m);f.allow='fullscreen';f.src='soccer.html';f.onload=()=>f.contentWindow.focus()}};
+Object.assign(APPS.soccer,{get:1,about:'Play a match, solo or with a friend.'});
 APPS.messages={name:'EyeMessage',icon:svg('msg'),cls:'msg',mount:messages};APPS.cloud={name:'EyeCloud',icon:svg('cloud'),cls:'cl',mount:cloud};
 let idle=Date.now();addEventListener('pointerdown',()=>idle=Date.now(),true);addEventListener('keydown',()=>idle=Date.now(),true);
 setInterval(()=>{const n=parseInt(P.lock);if(document.activeElement?.tagName=='IFRAME')idle=Date.now();if(n&&Date.now()-idle>n*6e4)signOut()},10000);
 
-for(const id in APPS){const b=btn($('#home'),'',()=>launch(id));b.className='app';icon(b,id,'');el('span',b,APPS[id].name)}
+for(const id in APPS)if(has(id)){const b=btn($('#home'),'',()=>launch(id));b.className='app';icon(b,id,'');el('span',b,APPS[id].name)}
 addEventListener('resize',dock);
 visualViewport?.addEventListener('resize',()=>{const k=innerHeight-visualViewport.height-visualViewport.offsetTop;document.documentElement.style.setProperty('--kb',k+'px');document.body.classList.toggle('kb',k>120)});
 addEventListener('contextmenu',e=>{if(e.target!==document.body&&e.target!==document.documentElement&&e.target.id!='home')return;e.preventDefault();const m=menu(e.clientX,e.clientY);item(m,'Change wallpaper',()=>launch('settings'),'wall');item(m,'Switch dark theme',()=>{P.dark=!P.dark;apply()},'moon');item(m,'Show open apps',switcher,'apps');item(m,'Close all windows',()=>Object.keys(open).forEach(close),'close')});
@@ -232,4 +234,4 @@ function panel(kind){const p=$('#panel');if(!p.hidden&&p.dataset.k==kind)return 
  else{tag(check(p,'Dark theme','dark'),'moon');const i=el('input',tag(el('label',p,'Brightness'),'sun'));i.type='range';i.min=40;i.max=100;i.value=P.bright;i.oninput=()=>{P.bright=+i.value;apply()};}}
 $('#nb').onclick=()=>panel('n');$('#cb').onclick=()=>panel('c');
 deco($('#cb'),'status','Controls');if(!ME)gate();apply();dock();tick();setInterval(tick,1000);
-</script><script src="config.js?v=8"></script><script src="extras.js?v=8"></script><script src="groups.js?v=15"></script><script src="cloud.js?v=15"></script></html>
+</script><script src="config.js?v=8"></script><script src="extras.js?v=9"></script><script src="store.js?v=4"></script><script src="groups.js?v=15"></script><script src="cloud.js?v=16"></script></html>
